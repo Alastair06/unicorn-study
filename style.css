@@ -1,0 +1,2096 @@
+/* ==========================================================================
+   独角兽小作家口袋书房 — 极简书卷风样式表 (style.css)
+   设计定位：沉静文人书房 × 纸质手账质感 (去花俏、去网游化、专注阅读与写作)
+   ========================================================================== */
+
+:root {
+  /* 1. 经典暖纸底色与卡片 (书房纸张质感) */
+  --bg-canvas: #F8F6F0;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F0EBE0;
+  --bg-hover: #E8E2D4;
+
+  /* 2. 沉稳文人传统色调 (克制、雅致、不刺眼) */
+  --brand-pine: #265935;         /* 竹青墨绿：主色，代表静心积累与掌握 */
+  --brand-pine-soft: #EDF3EE;
+  --brand-pine-border: #BCD4C3;
+
+  --accent-slate: #2B4C6F;       /* 黛蓝/墨水蓝：用于写作构思、方法速查 */
+  --accent-slate-soft: #EBF1F7;
+  --accent-slate-border: #BDD0E4;
+
+  --seal-vermilion: #A83232;     /* 印章朱红：传统印章、背诵填空标注、防身避坑 */
+  --seal-vermilion-soft: #F9EBEB;
+  --seal-vermilion-border: #E8B6B6;
+
+  --accent-amber: #B26A00;       /* 沉稳琥珀/暖木色：次要高亮 */
+  --accent-amber-soft: #FDF4E7;
+
+  /* 3. 墨色文字层级 (阅读极度舒适) */
+  --text-primary: #242220;       /* 焦墨色 */
+  --text-secondary: #5C5852;     /* 浓墨微淡 */
+  --text-muted: #8C867D;         /* 浅墨提示 */
+  --text-white: #FFFFFF;
+
+  /* 4. 纸感线条、圆角与克制微阴影 (摒弃浮夸大投影) */
+  --border-light: #E4DED3;
+  --border-medium: #D0C8BA;
+  --radius-card: 14px;
+  --radius-btn: 8px;
+  --radius-pill: 999px;
+  --shadow-card: 0 2px 10px rgba(36, 34, 32, 0.04);
+  --shadow-hover: 0 4px 16px rgba(36, 34, 32, 0.08);
+
+  /* 字体栈：注重中文阅读排版质感 */
+  --font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-serif: "Songti SC", "SimSun", "Noto Serif SC", STSong, Georgia, serif;
+}
+
+/* 基础重置与触控交互优化 */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button, a, input, select, textarea {
+  touch-action: manipulation;
+}
+
+/* 核心输入框字号锁定 16px：彻底解决 iPad / iPhone Safari 点击输入框触发整页自动放大的问题 */
+input, textarea, select {
+  font-size: 16px !important;
+}
+
+body {
+  font-family: var(--font-family);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  /* iPad / iPhone 全面屏底部 Home 条安全区域适配 */
+  padding-bottom: calc(50px + env(safe-area-inset-bottom, 0px));
+}
+
+/* 容器居中 */
+.app-container {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 20px 40px 20px;
+}
+
+/* 顶部轻量状态栏 (纯净典雅，支持全面屏刘海/灵动岛安全区) */
+.top-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background-color: rgba(248, 246, 240, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-light);
+  height: calc(60px + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 20px;
+  padding-right: 20px;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.brand-area {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.brand-seal {
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--seal-vermilion);
+  color: var(--seal-vermilion);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 4px;
+  line-height: 1;
+}
+
+.brand-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.5px;
+}
+
+.brand-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-left: 6px;
+  font-weight: normal;
+}
+
+.header-status-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  padding: 8px 14px;
+  border-radius: var(--radius-btn);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: all 0.2s ease;
+  cursor: pointer;
+  min-height: 40px;
+}
+
+.status-badge:hover {
+  background: var(--bg-subtle);
+}
+
+.status-badge.highlight {
+  color: var(--brand-pine);
+  background: var(--brand-pine-soft);
+  border-color: var(--brand-pine-border);
+}
+
+.icon-btn {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-btn);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.icon-btn:hover {
+  background: var(--bg-subtle);
+}
+
+/* 主导航 Tab 栏 (极简纸质标签) */
+.main-nav-container {
+  display: flex;
+  justify-content: center;
+  margin: 18px 0 26px 0;
+}
+
+.main-nav {
+  display: inline-flex;
+  background: var(--bg-subtle);
+  padding: 4px;
+  border-radius: 10px;
+  gap: 6px;
+  border: 1px solid var(--border-light);
+}
+
+.nav-tab-btn {
+  border: none;
+  background: transparent;
+  padding: 10px 22px;
+  border-radius: 7px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-tab-btn:hover {
+  color: var(--text-primary);
+}
+
+.nav-tab-btn.active {
+  background: var(--bg-surface);
+  color: var(--brand-pine);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  font-weight: 700;
+}
+
+/* 页面切换动画 */
+.page-view {
+  display: none;
+  animation: fadeIn 0.25s ease forwards;
+}
+
+.page-view.active {
+  display: block;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 模块标题 */
+.module-header {
+  margin-bottom: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.module-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.module-subtitle {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
+/* 按钮规范 (触控友好度 >= 44px) */
+.btn {
+  border: none;
+  outline: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: var(--radius-btn);
+  padding: 10px 18px;
+  min-height: 44px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+  user-select: none;
+  text-decoration: none;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background: var(--brand-pine);
+  color: var(--text-white);
+}
+
+.btn-primary:hover {
+  background: #1e472a;
+}
+
+.btn-secondary {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  color: var(--text-primary);
+}
+
+.btn-secondary:hover {
+  background: var(--bg-subtle);
+  border-color: var(--border-medium);
+}
+
+.btn-pill {
+  border-radius: var(--radius-pill);
+}
+
+/* 筛选标签条 */
+.filter-pills-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  align-items: center;
+}
+
+.pill-item {
+  border: 1px solid var(--border-light);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  padding: 7px 16px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  user-select: none;
+}
+
+.pill-item:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.pill-item.active {
+  background: var(--brand-pine);
+  color: var(--text-white);
+  border-color: var(--brand-pine);
+  font-weight: 600;
+}
+
+/* 子页签切换胶囊栏 */
+.subtab-pill-bar {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+.subtab-pill {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 20px;
+  border-radius: var(--radius-btn);
+  cursor: pointer;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.subtab-pill:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.subtab-pill.active {
+  background: var(--brand-pine);
+  color: var(--text-white);
+  border-color: var(--brand-pine);
+}
+
+/* 搜索与选项条 */
+.search-bar-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 18px;
+  align-items: center;
+}
+
+.search-input-wrapper {
+  flex: 1;
+  position: relative;
+}
+
+.search-input {
+  width: 100%;
+  height: 46px;
+  border-radius: var(--radius-btn);
+  border: 1px solid var(--border-light);
+  background: var(--bg-surface);
+  padding: 0 16px 0 40px;
+  font-size: 16px;
+  font-family: inherit;
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.search-input:focus {
+  border-color: var(--brand-pine);
+}
+
+.search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: 16px;
+}
+
+/* 栅格系统 (iPad 竖屏/横屏皆为双列，仅手机端转单列) */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+}
+
+@media (max-width: 680px) {
+  .card-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   页面 1：好句卡片组件 (SentenceCard)
+   ========================================================================== */
+.sentence-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sentence-card:hover {
+  box-shadow: var(--shadow-hover);
+  border-color: var(--border-medium);
+}
+
+.sentence-card.mastered {
+  border-left: 4px solid var(--brand-pine);
+}
+
+/* 雅致印章标 */
+.master-stamp {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  border: 1px solid var(--brand-pine);
+  color: var(--brand-pine);
+  background: var(--brand-pine-soft);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+}
+
+.card-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding-right: 50px;
+}
+
+.card-tags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tag-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.tag-scene {
+  background: var(--brand-pine-soft);
+  color: var(--brand-pine);
+}
+
+.tag-grade {
+  background: var(--accent-slate-soft);
+  color: var(--accent-slate);
+}
+
+.tag-source {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.btn-star-fav {
+  background: none;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+  color: #DDD;
+  transition: transform 0.2s ease;
+}
+
+.btn-star-fav.active {
+  color: #D48806;
+}
+
+.sentence-quote-box {
+  background: var(--bg-canvas);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border-light);
+}
+
+.sentence-text {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.8;
+  color: var(--text-primary);
+}
+
+/* 背诵填空模式：下划线留白墨盒（适宜手指精准触控） */
+.mask-token {
+  display: inline-block;
+  background: #EFE9DE;
+  border-bottom: 2px dashed var(--seal-vermilion);
+  color: var(--text-muted);
+  padding: 3px 12px;
+  margin: 1px 3px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.6;
+  user-select: none;
+  transition: all 0.2s ease;
+  vertical-align: baseline;
+}
+
+.mask-token:hover {
+  background: #E6DFD2;
+  color: var(--text-primary);
+}
+
+.mask-token.revealed {
+  background: var(--brand-pine-soft);
+  border-bottom: 2px solid var(--brand-pine);
+  color: var(--brand-pine);
+  font-weight: 600;
+}
+
+.card-annotation {
+  background: #FAF7F2;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin-bottom: 14px;
+  border-left: 3px solid var(--border-medium);
+}
+
+.annotation-item {
+  margin-bottom: 4px;
+}
+.annotation-item:last-child {
+  margin-bottom: 0;
+}
+
+.annotation-label {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.card-action-bar {
+  margin-top: auto;
+  display: flex;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-light);
+}
+
+.btn-card-action {
+  flex: 1;
+  font-size: 13px;
+  padding: 6px 12px;
+  min-height: 36px;
+}
+
+/* ==========================================================================
+   页面 1：3D 变身卡 (精简卡片质感)
+   ========================================================================== */
+.flip-carousel-container {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-card);
+  padding: 26px;
+  box-shadow: var(--shadow-card);
+  text-align: center;
+  max-width: 640px;
+  margin: 0 auto 30px auto;
+}
+
+.flip-card-perspective {
+  perspective: 1000px;
+  height: 250px;
+  margin: 18px 0;
+}
+
+.flip-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  transition: transform 0.5s ease;
+  transform-style: preserve-3d;
+}
+
+.flip-card-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  border-radius: var(--radius-card);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid var(--border-light);
+}
+
+.flip-front {
+  background: var(--bg-canvas);
+}
+
+.flip-back {
+  background: #F4F8F5;
+  border-color: var(--brand-pine-border);
+  transform: rotateY(180deg);
+}
+
+.flip-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 4px;
+  margin-bottom: 12px;
+}
+
+.flip-badge.dry {
+  background: #E5E0D6;
+  color: #555;
+}
+
+.flip-badge.magic {
+  background: var(--brand-pine-soft);
+  color: var(--brand-pine);
+  border: 1px solid var(--brand-pine-border);
+}
+
+.flip-content-text {
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.7;
+  margin-bottom: 12px;
+}
+
+.flip-tip-box {
+  background: var(--bg-surface);
+  border: 1px solid var(--brand-pine-border);
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-size: 13px;
+  color: var(--brand-pine);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   页面 2：写作积木台 (沉静提纲工具)
+   ========================================================================== */
+.block-station-container {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-card);
+  padding: 24px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 24px;
+}
+
+.topic-selector-card {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+}
+
+.topic-pills-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-top: 10px;
+}
+
+.topic-pill {
+  white-space: nowrap;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  color: var(--text-secondary);
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.topic-pill:hover, .topic-pill.active {
+  background: var(--accent-slate);
+  color: var(--text-white);
+  border-color: var(--accent-slate);
+}
+
+.topic-detail-box {
+  background: var(--bg-surface);
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  padding: 12px 16px;
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.topic-pitfall {
+  color: var(--seal-vermilion);
+  font-weight: 600;
+}
+
+/* 积木模式切换 */
+.block-modes-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+  justify-content: center;
+}
+
+.block-mode-btn {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  padding: 7px 16px;
+  border-radius: var(--radius-btn);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.block-mode-btn.active {
+  background: var(--brand-pine);
+  color: var(--text-white);
+  border-color: var(--brand-pine);
+}
+
+/* 远近人 / 三拳积木 */
+/* 远近人 / 三拳积木 (iPad 竖屏仍保持横向 3 步连贯，仅手机端转单列) */
+.step-blocks-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+@media (max-width: 640px) {
+  .step-blocks-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.step-block-card {
+  background: var(--bg-canvas);
+  border-radius: 10px;
+  padding: 14px;
+  border-top: 3px solid var(--border-medium);
+}
+
+.step-block-card.far { border-top-color: var(--accent-slate); }
+.step-block-card.near { border-top-color: var(--brand-pine); }
+.step-block-card.person { border-top-color: var(--seal-vermilion); }
+
+.step-block-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.step-block-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.step-input {
+  width: 100%;
+  height: 75px;
+  border-radius: 6px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-surface);
+  padding: 8px 10px;
+  font-size: 14px;
+  font-family: inherit;
+  resize: none;
+  outline: none;
+}
+
+.step-input:focus {
+  border-color: var(--brand-pine);
+}
+
+/* 五官选择器 (极简方圆) */
+.senses-selector {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.sense-circle-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-surface);
+  font-size: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sense-circle-btn span {
+  font-size: 10px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.sense-circle-btn.active {
+  border-color: var(--accent-slate);
+  background: var(--accent-slate-soft);
+  color: var(--accent-slate);
+}
+
+/* 积木预览 */
+.live-preview-box {
+  background: var(--bg-canvas);
+  border: 1px dashed var(--border-medium);
+  border-radius: 10px;
+  padding: 16px;
+  margin: 18px 0;
+}
+
+.preview-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brand-pine);
+  margin-bottom: 6px;
+}
+
+.preview-content {
+  font-size: 17px;
+  line-height: 1.8;
+  color: var(--text-primary);
+  min-height: 40px;
+}
+
+.highlight-snippet {
+  background: #FFF5CC;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+/* 防踩雷自检卡 */
+.checklist-container {
+  background: var(--bg-canvas);
+  border-radius: 10px;
+  padding: 16px;
+  margin-top: 20px;
+}
+
+.checklist-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.checklist-items {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .checklist-items {
+    grid-template-columns: 1fr;
+  }
+}
+
+.check-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  padding: 9px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.check-item input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--brand-pine);
+}
+
+/* ==========================================================================
+   页面 2：每日观察微便签 (替代浮夸扭蛋机)
+   ========================================================================== */
+.observation-memo-container {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-card);
+  padding: 30px 24px;
+  text-align: center;
+  box-shadow: var(--shadow-card);
+  max-width: 580px;
+  margin: 0 auto;
+}
+
+.memo-card-paper {
+  background: #FFFDF9;
+  border: 1px solid #E4DDD0;
+  border-top: 4px solid var(--accent-slate);
+  border-radius: 8px;
+  padding: 24px 20px;
+  margin: 20px 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+  text-align: left;
+}
+
+.memo-card-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-slate);
+  letter-spacing: 1px;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+}
+
+.memo-card-content {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.8;
+  color: var(--text-primary);
+  font-family: var(--font-serif);
+}
+
+/* ==========================================================================
+   页面 3：随堂测验 & 错字本
+   ========================================================================== */
+.quiz-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-card);
+  padding: 24px;
+  box-shadow: var(--shadow-card);
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.quiz-progress-bar-wrap {
+  width: 100%;
+  height: 6px;
+  background: var(--bg-subtle);
+  border-radius: var(--radius-pill);
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+
+.quiz-progress-fill {
+  height: 100%;
+  background: var(--brand-pine);
+  width: 20%;
+  transition: width 0.25s ease;
+}
+
+.quiz-question-text {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+.quiz-options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.quiz-option-btn {
+  border: 1px solid var(--border-light);
+  background: var(--bg-surface);
+  border-radius: 8px;
+  padding: 14px 18px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  transition: all 0.15s ease;
+}
+
+.quiz-option-btn:hover {
+  background: var(--bg-subtle);
+}
+
+.quiz-option-btn.correct {
+  border-color: var(--brand-pine);
+  background: var(--brand-pine-soft);
+  color: var(--brand-pine);
+}
+
+.quiz-option-btn.wrong {
+  border-color: var(--seal-vermilion);
+  background: var(--seal-vermilion-soft);
+  color: var(--seal-vermilion);
+}
+
+.quiz-explain-card {
+  background: #FAF7F2;
+  border-left: 3px solid var(--seal-vermilion);
+  padding: 12px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 18px;
+  color: var(--text-secondary);
+}
+
+/* 错字本米字格 */
+.wordbook-add-bar {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-card);
+  padding: 16px;
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.wordbook-input {
+  flex: 1;
+  min-width: 120px;
+  height: 40px;
+  border-radius: 6px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-canvas);
+  padding: 0 12px;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+}
+
+.word-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.word-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 16px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+}
+
+.word-card.remembered {
+  opacity: 0.6;
+  background: #FAF8F5;
+}
+
+.rice-grid-box {
+  width: 54px;
+  height: 54px;
+  border: 1px solid #C43D3D;
+  background: 
+    linear-gradient(to top right, transparent calc(50% - 0.5px), rgba(196, 61, 61, 0.2), transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom right, transparent calc(50% - 0.5px), rgba(196, 61, 61, 0.2), transparent calc(50% + 0.5px)),
+    linear-gradient(to right, transparent calc(50% - 0.5px), rgba(196, 61, 61, 0.2), transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), rgba(196, 61, 61, 0.2), transparent calc(50% + 0.5px));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--brand-pine);
+  border-radius: 4px;
+  font-family: var(--font-serif);
+}
+
+/* ==========================================================================
+   页面 4：作家档案看板 & 沉浸番茄钟 (替代灵兽系统)
+   ========================================================================== */
+.stats-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+@media (max-width: 640px) {
+  .stats-overview-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.stat-box-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.stat-box-num {
+  font-size: 32px;
+  font-weight: 700;
+  font-family: var(--font-serif);
+  color: var(--brand-pine);
+  line-height: 1.2;
+}
+
+.stat-box-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+/* 21 天书房持笔打卡足迹 (印章风格) */
+.streak-calendar-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-card);
+  padding: 24px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 24px;
+}
+
+.stamp-grid-21 {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+
+@media (max-width: 600px) {
+  .stamp-grid-21 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.stamp-cell {
+  aspect-ratio: 1;
+  border: 1px dashed var(--border-medium);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--bg-canvas);
+  position: relative;
+}
+
+.stamp-cell.active {
+  border: 1.5px solid var(--seal-vermilion);
+  background: var(--seal-vermilion-soft);
+  color: var(--seal-vermilion);
+  font-weight: 700;
+}
+
+.stamp-cell.active::after {
+  content: "印·恒";
+  font-size: 10px;
+  font-family: var(--font-serif);
+  border: 1px solid var(--seal-vermilion);
+  padding: 1px 3px;
+  border-radius: 2px;
+  margin-top: 2px;
+}
+
+/* 沉浸番茄钟 (Zen Focus) */
+.pomodoro-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-card);
+  padding: 28px 20px;
+  box-shadow: var(--shadow-card);
+  text-align: center;
+  max-width: 520px;
+  margin: 0 auto 24px auto;
+}
+
+.pomodoro-mode-switch {
+  display: inline-flex;
+  background: var(--bg-subtle);
+  padding: 4px;
+  border-radius: var(--radius-btn);
+  margin-bottom: 22px;
+}
+
+.pomo-mode-btn {
+  border: none;
+  background: transparent;
+  padding: 7px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.pomo-mode-btn.active {
+  background: var(--bg-surface);
+  color: var(--accent-slate);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
+
+.pomo-circle-wrap {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  margin: 0 auto 18px auto;
+}
+
+.pomo-svg-ring {
+  transform: rotate(-90deg);
+}
+
+.pomo-time-display {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 40px;
+  font-weight: 700;
+  font-family: monospace, sans-serif;
+  color: var(--text-primary);
+}
+
+.pomo-controls-row {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* 每日习惯打卡 */
+.checkin-list-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-card);
+  padding: 22px;
+  box-shadow: var(--shadow-card);
+  margin-bottom: 24px;
+}
+
+.checkin-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px dashed var(--border-light);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.checkin-item:last-child {
+  border-bottom: none;
+}
+
+.checkin-item input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  accent-color: var(--brand-pine);
+  cursor: pointer;
+}
+
+/* 防沉迷静心横幅 */
+.anti-addiction-banner {
+  background: var(--brand-pine-soft);
+  border: 1px solid var(--brand-pine-border);
+  color: var(--brand-pine);
+  padding: 14px 18px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 弹窗 */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(3px);
+  z-index: 999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-overlay.active {
+  display: flex;
+  animation: fadeIn 0.2s ease;
+}
+
+.modal-content-card {
+  background: var(--bg-surface);
+  border-radius: var(--radius-card);
+  max-width: 520px;
+  width: 100%;
+  padding: 24px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+  position: relative;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal-close-btn {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  background: none;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+/* 移动端底部悬浮栏 (仅在手机窄屏 < 640px 生效，iPad 平板保持书房顶部导航) */
+.mobile-bottom-nav {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 56px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-light);
+  box-shadow: 0 -2px 10px rgba(0,0,0,0.04);
+  z-index: 90;
+  justify-content: space-around;
+  align-items: center;
+  padding: 0 4px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (max-width: 640px) {
+  .main-nav-container {
+    display: none;
+  }
+  .mobile-bottom-nav {
+    display: flex;
+  }
+}
+
+.mobile-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 10px;
+}
+
+.mobile-nav-item.active {
+  color: var(--brand-pine);
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   书房轻量 Toast 提示 & 个人摘录删除按钮（V1.1 优化新增）
+   ========================================================================== */
+.toast-container {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  width: min(92vw, 440px);
+}
+
+@media (max-width: 768px) {
+  .toast-container {
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.study-toast {
+  background: #2b2a29;
+  color: #faf7f0;
+  padding: 11px 18px;
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  box-shadow: 0 8px 24px rgba(43, 42, 41, 0.22);
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.24s ease, transform 0.24s ease;
+  text-align: center;
+  max-width: 100%;
+  word-break: break-word;
+}
+
+.study-toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.study-toast.success {
+  background: var(--brand-pine, #2e5e4e);
+}
+
+.study-toast.warn {
+  background: var(--seal-vermilion, #b84a39);
+}
+
+.btn-delete-custom {
+  border: none;
+  background: transparent;
+  color: var(--text-muted, #8c877e);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.btn-delete-custom:hover {
+  background: rgba(184, 74, 57, 0.1);
+  color: var(--seal-vermilion, #b84a39);
+}
+
+/* ==========================================================================
+   手机端（iPhone / 安卓窄屏 <= 640px）专项适配优化（V1.2）
+   ========================================================================== */
+@media (max-width: 640px) {
+  /* 1. 顶部状态栏防挤爆：隐藏副标题、收紧间距，保持单行清爽 */
+  .top-header {
+    padding: 10px 12px;
+    gap: 8px;
+    min-height: 54px;
+  }
+
+  .brand-seal {
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+
+  .brand-subtitle {
+    display: none;
+  }
+
+  .header-status-bar {
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .header-status-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .status-badge {
+    padding: 4px 8px;
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .header-status-bar .icon-btn {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  /* 2. 场景与年级筛选胶囊：改为单行横向顺滑滑动，不再占满半屏 */
+  .filter-pills-row {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+    margin-left: -4px;
+    margin-right: -4px;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+
+  .filter-pills-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filter-pills-row > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  /* 3. 全面屏底部导航安全区与页面底部留白，防止遮挡最后一张卡片按钮 */
+  body {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mobile-bottom-nav {
+    height: auto;
+    min-height: 58px;
+    padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mobile-bottom-nav button,
+  .mobile-bottom-nav .mobile-nav-item {
+    min-height: 44px;
+    font-size: 12px;
+  }
+
+  /* 4. 防止 iOS Safari 点击输入框时自动放大页面 */
+  input[type="text"],
+  input[type="search"],
+  textarea,
+  select,
+  .wordbook-input {
+    font-size: 16px !important;
+  }
+
+  /* 5. 错字本录入条、3D 翻翻卡与弹窗窄屏适配 */
+  .wordbook-add-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .wordbook-add-bar .wordbook-input,
+  .wordbook-add-bar button {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .flip-card-perspective {
+    min-height: 280px;
+  }
+
+  .flip-face {
+    padding: 20px 16px;
+  }
+
+  .modal-overlay {
+    padding: 12px;
+    align-items: flex-end;
+  }
+
+  .modal-content-card {
+    width: 100%;
+    max-width: 100%;
+    max-height: 86vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    border-radius: 18px 18px 12px 12px;
+  }
+
+  /* 好句正文与卡片按钮在窄屏下保持舒适阅读与触控 */
+  .sentence-text {
+    font-size: 17px;
+    line-height: 1.75;
+  }
+
+  .card-action-bar {
+    gap: 8px;
+  }
+
+  .btn-card-action {
+    min-height: 44px;
+  }
+}
+
+/* ==========================================================================
+   核心方法馆：iPad 友好单列大字总目录 + 点击进入原话精讲页（V1.3）
+   ========================================================================== */
+.methods-directory-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.method-dir-row {
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-light, #e6e0d3);
+  border-radius: 16px;
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  box-shadow: 0 3px 12px rgba(43, 42, 41, 0.04);
+}
+
+.method-dir-row:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand-pine, #2e5e4e);
+  box-shadow: 0 8px 22px rgba(46, 94, 78, 0.1);
+}
+
+.method-dir-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  flex: 1;
+  min-width: 0;
+}
+
+.method-dir-num {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--bg-subtle, #f3efe6);
+  color: var(--brand-pine, #2e5e4e);
+  font-size: 17px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.method-dir-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.method-dir-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.method-dir-title {
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--text-primary, #2b2a29);
+  line-height: 1.35;
+}
+
+.method-dir-mnemonic {
+  font-size: 17px;
+  color: var(--text-secondary, #5c5954);
+  line-height: 1.7;
+}
+
+.method-dir-cta {
+  flex-shrink: 0;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: var(--bg-subtle, #f3efe6);
+  color: var(--brand-pine, #2e5e4e);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.method-dir-row:hover .method-dir-cta {
+  background: var(--brand-pine, #2e5e4e);
+  color: #ffffff;
+}
+
+/* 方法精讲详情书页 */
+.method-detail-view {
+  max-width: 880px;
+  margin: 0 auto;
+}
+
+.method-detail-card {
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-light, #e6e0d3);
+  border-radius: 20px;
+  padding: 28px 32px;
+  box-shadow: 0 6px 24px rgba(43, 42, 41, 0.06);
+}
+
+.method-detail-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-light, #e6e0d3);
+}
+
+.method-detail-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text-primary, #2b2a29);
+  line-height: 1.35;
+  margin-bottom: 14px;
+}
+
+.method-detail-mnemonic-box {
+  background: var(--bg-subtle, #f3efe6);
+  border-left: 4px solid var(--brand-pine, #2e5e4e);
+  border-radius: 0 12px 12px 0;
+  padding: 16px 20px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary, #2b2a29);
+  line-height: 1.75;
+  margin-bottom: 24px;
+}
+
+.method-detail-section-label {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--brand-pine, #2e5e4e);
+  margin-bottom: 14px;
+  letter-spacing: 0.5px;
+}
+
+.method-detail-items {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 24px;
+}
+
+.method-detail-item {
+  background: var(--bg-canvas, #faf7f0);
+  border: 1px solid var(--border-light, #e6e0d3);
+  border-radius: 14px;
+  padding: 16px 20px;
+}
+
+.method-detail-term {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--brand-pine, #2e5e4e);
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+
+.method-detail-text {
+  font-size: 18px;
+  color: var(--text-primary, #2b2a29);
+  line-height: 1.85;
+}
+
+.method-detail-example {
+  background: #fff8eb;
+  border: 1px dashed #e0b878;
+  border-radius: 14px;
+  padding: 16px 20px;
+  font-size: 18px;
+  color: var(--text-primary, #2b2a29);
+  line-height: 1.8;
+  margin-bottom: 22px;
+}
+
+.method-detail-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-light, #e6e0d3);
+}
+
+@media (max-width: 640px) {
+  .method-dir-row {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .method-dir-title {
+    font-size: 19px;
+  }
+
+  .method-dir-mnemonic {
+    font-size: 16px;
+  }
+
+  .method-dir-cta {
+    text-align: center;
+  }
+
+  .method-detail-card {
+    padding: 20px 16px;
+  }
+
+  .method-detail-title {
+    font-size: 22px;
+  }
+
+  .method-detail-mnemonic-box,
+  .method-detail-text,
+  .method-detail-example {
+    font-size: 17px;
+  }
+}
+
+/* ==========================================================================
+   全局护眼大字号升级（专为 iPad 与小学生舒适阅读优化，V1.4）
+   ========================================================================== */
+body {
+  font-size: 18px;
+  line-height: 1.75;
+}
+
+/* 顶部导航与品牌栏 */
+.brand-title {
+  font-size: 21px;
+}
+
+.brand-subtitle {
+  font-size: 13.5px;
+}
+
+.status-badge {
+  font-size: 14px;
+  padding: 6px 12px;
+}
+
+.nav-tab-btn {
+  font-size: 17px;
+  padding: 11px 22px;
+}
+
+/* 各模块大标题与副标题 */
+.module-title {
+  font-size: 28px;
+}
+
+.module-subtitle {
+  font-size: 16.5px;
+  line-height: 1.7;
+}
+
+/* 筛选胶囊、子页签与通用按钮 */
+.pill-item {
+  font-size: 15.5px;
+  padding: 8px 16px;
+}
+
+.subtab-pill {
+  font-size: 16px;
+  padding: 10px 20px;
+}
+
+.tag-badge {
+  font-size: 13.5px;
+  padding: 4px 10px;
+}
+
+.btn {
+  font-size: 16px;
+}
+
+/* 核心方法馆（总目录 + 精讲详情页）字号再放大 */
+.method-dir-num {
+  width: 46px;
+  height: 46px;
+  font-size: 19px;
+}
+
+.method-dir-title {
+  font-size: 24px;
+}
+
+.method-dir-mnemonic {
+  font-size: 19px;
+  line-height: 1.75;
+}
+
+.method-dir-cta {
+  font-size: 16.5px;
+  padding: 11px 20px;
+}
+
+.method-detail-title {
+  font-size: 30px;
+}
+
+.method-detail-mnemonic-box {
+  font-size: 20.5px;
+  line-height: 1.8;
+}
+
+.method-detail-section-label {
+  font-size: 17px;
+}
+
+.method-detail-term {
+  font-size: 21px;
+}
+
+.method-detail-text {
+  font-size: 20px;
+  line-height: 1.9;
+}
+
+.method-detail-example {
+  font-size: 19.5px;
+  line-height: 1.85;
+}
+
+/* 好句口袋本、遮词背诵与 3D 变身翻翻卡 */
+.sentence-text {
+  font-size: 21px;
+  line-height: 1.85;
+}
+
+.annotation-item {
+  font-size: 16.5px;
+  line-height: 1.75;
+}
+
+.flip-quote-text {
+  font-size: 22px;
+  line-height: 1.75;
+}
+
+/* 写前提纲积木台、测验与打卡 */
+.topic-detail-box,
+.block-input,
+.preview-box {
+  font-size: 17.5px;
+  line-height: 1.75;
+}
+
+.quiz-question-text {
+  font-size: 22px;
+  line-height: 1.65;
+}
+
+.quiz-option-btn {
+  font-size: 18px;
+  padding: 15px 18px;
+}
+
+.checkin-item-label {
+  font-size: 17.5px;
+}
+
+/* 手机窄屏下保持清晰易读但不溢出 */
+@media (max-width: 640px) {
+  body {
+    font-size: 16.5px;
+  }
+
+  .brand-title {
+    font-size: 15.5px;
+  }
+
+  .module-title {
+    font-size: 22px;
+  }
+
+  .method-dir-title {
+    font-size: 20px;
+  }
+
+  .method-dir-mnemonic {
+    font-size: 17px;
+  }
+
+  .method-detail-title {
+    font-size: 24px;
+  }
+
+  .method-detail-term {
+    font-size: 19px;
+  }
+
+  .method-detail-text,
+  .method-detail-example,
+  .method-detail-mnemonic-box,
+  .sentence-text {
+    font-size: 18.5px;
+  }
+
+  .quiz-question-text {
+    font-size: 19px;
+  }
+
+  .quiz-option-btn {
+    font-size: 16.5px;
+  }
+}

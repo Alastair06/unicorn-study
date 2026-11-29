@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!-- iPad / iPhone 添加到主屏幕全屏 App 体验 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="独角兽写作营书房">
+  <title>独角兽写作营口袋书房 — 纯本地写作手账</title>
+  
+  <!-- 样式文件（纯本地，零 CDN 依赖） -->
+  <link rel="stylesheet" href="./style.css">
+
+  <!-- 核心数据源（直接引入，零跨域报错） -->
+  <script src="./data/golden_sentences.js"></script>
+  <script src="./data/methods.js"></script>
+  <script src="./data/interactive_packs.js"></script>
+</head>
+<body>
+
+  <!-- ========================================================================
+       1. 顶部固定吸顶状态栏 (Header)
+       ======================================================================== -->
+  <header class="top-header">
+    <div class="brand-area" onclick="window.switchMainTab('methods')">
+      <div class="brand-seal">法</div>
+      <div>
+        <span class="brand-title">独角兽写作营口袋书房</span>
+        <span class="brand-subtitle">核心方法 · 写作提纲 · 典范好句</span>
+      </div>
+    </div>
+
+    <div class="header-status-bar">
+      <div class="status-badge highlight" id="top-memorized-count" title="已背牢好句">已背牢：0/100</div>
+      <div class="status-badge" id="top-streak-count" title="持续打卡天数">持笔打卡：1天</div>
+      <button class="icon-btn" id="btn-toggle-sound" title="静音开关">🔊</button>
+      <button class="status-badge" onclick="window.openBackupModal()" title="本地进度备份与还原">备份</button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       2. 桌面端主导航栏 (方法放在首页主位)
+       ======================================================================== -->
+  <div class="main-nav-container">
+    <nav class="main-nav">
+      <button class="nav-tab-btn active" data-tab="methods" onclick="window.switchMainTab('methods')">
+        核心方法馆
+      </button>
+      <button class="nav-tab-btn" data-tab="sentences" onclick="window.switchMainTab('sentences')">
+        典范好句库
+      </button>
+      <button class="nav-tab-btn" data-tab="quiz" onclick="window.switchMainTab('quiz')">
+        字词与小练
+      </button>
+      <button class="nav-tab-btn" data-tab="growth" onclick="window.switchMainTab('growth')">
+        书房与专注
+      </button>
+    </nav>
+  </div>
+
+  <!-- 主内容容器 -->
+  <main class="app-container">
+
+    <!-- 防沉迷静心横幅 (完成今日打卡时展示) -->
+    <div class="anti-addiction-banner" id="anti-addiction-banner" style="display: none;">
+      <div>
+        <div style="font-size: 15px; font-weight: 700;">今日书房好习惯已全部达成！</div>
+        <div style="font-size: 13px; opacity: 0.9;">屏幕时间已充足，请合上设备，去纸上写下今天的日记，或者到户外散步远眺吧。</div>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         主页面（首页）：核心方法馆 & 写作提纲台
+         ====================================================================== -->
+    <section class="page-view active" id="view-methods">
+      
+      <div class="module-header">
+        <div>
+          <div class="module-title">核心方法馆</div>
+          <div class="module-subtitle">心法是内功，素材是招式。读懂木头老师 17 招经典心法，搭好骨架，再去纸上写出好文章。</div>
+        </div>
+      </div>
+
+      <!-- 子页签切换栏 (默认展示17张核心方法卡) -->
+      <div class="subtab-pill-bar">
+        <button class="subtab-pill active" id="btn-subtab-methods" onclick="window.switchMethodSubTab('methods')">
+          17张核心心法卡（写作·学习·防身）
+        </button>
+        <button class="subtab-pill" id="btn-subtab-blocks" onclick="window.switchMethodSubTab('blocks')">
+          写前提纲积木台（母题破题·三款积木）
+        </button>
+        <button class="subtab-pill" id="btn-subtab-memo" onclick="window.switchMethodSubTab('memo')">
+          每日观察微便签
+        </button>
+      </div>
+
+      <!-- 子容器 A：17张核心口诀速查卡 (默认首屏) -->
+      <div id="subtab-wrap-methods">
+        <div class="filter-pills-row">
+          <button class="pill-item pill-method-cat active" data-cat="全部">全部心法（17招）</button>
+          <button class="pill-item pill-method-cat" data-cat="写作魔法">写作心法（9招）</button>
+          <button class="pill-item pill-method-cat" data-cat="学习窍门">学习窍门（4招）</button>
+          <button class="pill-item pill-method-cat" data-cat="生活防身">生活防身（4招）</button>
+        </div>
+        <div class="methods-directory-list" id="methods-card-grid"></div>
+        <div class="method-detail-view" id="method-detail-view" style="display: none;"></div>
+      </div>
+
+      <!-- 子容器 B：写前提纲积木台 -->
+      <div id="subtab-wrap-blocks" style="display: none;">
+        <div class="block-station-container">
+          
+          <!-- 考场高频母题选择器 -->
+          <div class="topic-selector-card">
+            <div style="font-weight: 700; font-size: 14px; color: var(--accent-slate);">
+              考场常考作文题破题锦囊：
+            </div>
+            <div class="topic-pills-scroll" id="exam-topic-pills"></div>
+            <div class="topic-detail-box" id="exam-topic-detail-box"></div>
+          </div>
+
+          <!-- 3种积木模式切换 -->
+          <div class="block-modes-bar">
+            <button class="block-mode-btn active" data-mode="far-near-person" onclick="window.switchBlockMode('far-near-person')">
+              远近人开头提纲
+            </button>
+            <button class="block-mode-btn" data-mode="senses" onclick="window.switchBlockMode('senses')">
+              五感扩写提纲
+            </button>
+            <button class="block-mode-btn" data-mode="three-punch" onclick="window.switchBlockMode('three-punch')">
+              连续动作提纲
+            </button>
+          </div>
+
+          <!-- 积木输入区 1：远近人 -->
+          <div id="block-mode-far-near">
+            <div class="step-blocks-grid">
+              <div class="step-block-card far">
+                <div class="step-block-title">1. 远景环境</div>
+                <div class="step-block-hint">窗外天空、群山、风雨或街道...</div>
+                <textarea class="step-input" id="input-far" placeholder="例如：窗外黑漆漆的一片，只有几颗星星在眨眼"></textarea>
+              </div>
+              <div class="step-block-card near">
+                <div class="step-block-title">2. 近景特写</div>
+                <div class="step-block-hint">书桌台灯、摊开的作文本、热牛奶...</div>
+                <textarea class="step-input" id="input-near" placeholder="例如：书桌上的台灯亮着暖黄色的光"></textarea>
+              </div>
+              <div class="step-block-card person">
+                <div class="step-block-title">3. 人物思绪</div>
+                <div class="step-block-hint">我正在做何事，心中想起了什么...</div>
+                <textarea class="step-input" id="input-person" placeholder="例如：我握着笔，脑海里浮现出妈妈生气的样子"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- 积木输入区 2：五官法 -->
+          <div id="block-mode-senses" style="display: none;">
+            <div class="senses-selector">
+              <button class="sense-circle-btn active" id="btn-sense-eye" onclick="window.toggleSenseOrgan('eye')">
+                眼<span>看</span>
+              </button>
+              <button class="sense-circle-btn" id="btn-sense-ear" onclick="window.toggleSenseOrgan('ear')">
+                耳<span>听</span>
+              </button>
+              <button class="sense-circle-btn" id="btn-sense-nose" onclick="window.toggleSenseOrgan('nose')">
+                鼻<span>嗅</span>
+              </button>
+              <button class="sense-circle-btn" id="btn-sense-tongue" onclick="window.toggleSenseOrgan('tongue')">
+                舌<span>尝</span>
+              </button>
+              <button class="sense-circle-btn" id="btn-sense-touch" onclick="window.toggleSenseOrgan('touch')">
+                手<span>触</span>
+              </button>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <div id="wrap-sense-eye">
+                <input type="text" class="search-input" id="input-sense-eye" placeholder="眼睛观察到的特写颜色或形态？">
+              </div>
+              <div id="wrap-sense-ear" style="display: none;">
+                <input type="text" class="search-input" id="input-sense-ear" placeholder="耳朵听到的细微声响？">
+              </div>
+              <div id="wrap-sense-nose" style="display: none;">
+                <input type="text" class="search-input" id="input-sense-nose" placeholder="鼻子闻到的气味（青草香/雨后泥土味）？">
+              </div>
+              <div id="wrap-sense-tongue" style="display: none;">
+                <input type="text" class="search-input" id="input-sense-tongue" placeholder="舌尖尝到的滋味？">
+              </div>
+              <div id="wrap-sense-touch" style="display: none;">
+                <input type="text" class="search-input" id="input-sense-touch" placeholder="双手触摸到的质感与温度？">
+              </div>
+            </div>
+          </div>
+
+          <!-- 积木输入区 3：三动作 -->
+          <div id="block-mode-punch" style="display: none;">
+            <div class="step-blocks-grid">
+              <div class="step-block-card far">
+                <div class="step-block-title">动作一：起始动作</div>
+                <div class="step-block-hint">第一个动作怎么起手？</div>
+                <textarea class="step-input" id="input-punch-1" placeholder="例如：他快速放下沉甸甸的书包"></textarea>
+              </div>
+              <div class="step-block-card near">
+                <div class="step-block-title">动作二：连贯承接</div>
+                <div class="step-block-hint">紧接着做了什么？</div>
+                <textarea class="step-input" id="input-punch-2" placeholder="例如：大步流星跨到窗台前"></textarea>
+              </div>
+              <div class="step-block-card person">
+                <div class="step-block-title">动作三：利落收束</div>
+                <div class="step-block-hint">最后一个动作完成了什么？</div>
+                <textarea class="step-input" id="input-punch-3" placeholder="例如：猛地推开了紧闭了一整天的窗户！"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- 提纲拼装预览 -->
+          <div class="live-preview-box">
+            <div class="preview-title">提纲预览</div>
+            <div class="preview-content" id="live-preview-content"></div>
+            <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
+              <button class="btn btn-primary" onclick="window.copyBlockOutline()">
+                复制提纲，去纸上写
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 项防踩雷自检卡 -->
+          <div class="checklist-container">
+            <div class="checklist-title">誊写前 4 项自检清单：</div>
+            <div class="checklist-items">
+              <label class="check-item">
+                <input type="checkbox" id="chk-title" onchange="window.checkChecklistComplete()">
+                <span>1. 题目新颖生动，不落俗套</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="chk-paragraphs" onchange="window.checkChecklistComplete()">
+                <span>2. 自然分段（至少 2-4 段，不写连体裤）</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="chk-ending" onchange="window.checkChecklistComplete()">
+                <span>3. 结尾留有回甘或启发，不戛然而止</span>
+              </label>
+              <label class="check-item">
+                <input type="checkbox" id="chk-dedide" onchange="window.checkChecklistComplete()">
+                <span>4. “的、地、得”用法逐句核对</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 子容器 C：每日观察微便签 (静心卡片) -->
+      <div id="subtab-wrap-memo" style="display: none;">
+        <div class="observation-memo-container">
+          <div class="memo-card-paper">
+            <div class="memo-card-title">每日观察微便签 · 捕捉身边的细节</div>
+            <div class="memo-card-content" id="memo-card-text">
+              “去家里卧室或客厅的窗户前看 1 分钟，写下你眼里的今天是什么样子的！”
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+            <button class="btn btn-secondary" onclick="window.refreshObservationMemo()">
+              换一条观察灵感
+            </button>
+            <button class="btn btn-primary" onclick="window.useMemoInBlocks()">
+              将此便签带入开头提纲
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ======================================================================
+         页面 2：典范好句库
+         ====================================================================== -->
+    <section class="page-view" id="view-sentences">
+      
+      <div class="module-header">
+        <div>
+          <div class="module-title">典范好句库</div>
+          <div class="module-subtitle">100 条木头老师亲口点赞的同学佳句与示范好句；在心法指导下熟读成诵。</div>
+        </div>
+      </div>
+
+      <!-- 子视图切换条 -->
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
+        <div style="display: inline-flex; background: var(--bg-subtle); padding: 3px; border-radius: var(--radius-btn);">
+          <button class="btn sentence-view-toggle-btn active" data-sub="all" onclick="window.switchSentenceSubView('all')" style="font-size: 13px; padding: 6px 14px; min-height: 34px;">
+            全部好句库（100+句）
+          </button>
+          <button class="btn sentence-view-toggle-btn" data-sub="magic" onclick="window.switchSentenceSubView('magic')" style="font-size: 13px; padding: 6px 14px; min-height: 34px;">
+            变身翻翻卡（10组）
+          </button>
+        </div>
+
+        <button class="btn btn-secondary" onclick="window.openAddSentenceModal()" style="font-size: 13px;">
+          ＋ 收录一条我的好句
+        </button>
+      </div>
+
+      <!-- 子视图 A：全部好句库 -->
+      <div id="sentence-all-view-wrap">
+        <!-- 场景胶囊筛选栏 -->
+        <div class="filter-pills-row" id="scene-filter-row">
+          <span style="font-size: 13px; font-weight: 700; margin-right: 4px; color: var(--text-secondary);">场景：</span>
+          <button class="pill-item pill-scene active" data-scene="全部">全部场景</button>
+          <button class="pill-item pill-scene" data-scene="写心情情绪">写心情情绪</button>
+          <button class="pill-item pill-scene" data-scene="写妈妈与亲人">写妈妈与亲人</button>
+          <button class="pill-item pill-scene" data-scene="写风景四季">写风景四季</button>
+          <button class="pill-item pill-scene" data-scene="写动物植物">写动物植物</button>
+          <button class="pill-item pill-scene" data-scene="写美食与趣事">写美食与趣事</button>
+          <button class="pill-item pill-scene" data-scene="写校园与学习">写校园与学习</button>
+          <button class="pill-item pill-scene" data-scene="万能惊艳开头">万能惊艳开头</button>
+          <button class="pill-item pill-scene" data-scene="满分哲理结尾">满分哲理结尾</button>
+          <button class="pill-item pill-scene" data-scene="⭐ 我的必背收藏">必背收藏</button>
+          <button class="pill-item pill-scene" data-scene="✍️ 我自己收的好句">个人摘录</button>
+        </div>
+
+        <!-- 年级分级胶囊 -->
+        <div class="filter-pills-row" id="grade-filter-row">
+          <span style="font-size: 13px; font-weight: 700; margin-right: 4px; color: var(--text-secondary);">分级：</span>
+          <button class="pill-item pill-grade active" data-grade="全部年级">全部年级</button>
+          <button class="pill-item pill-grade" data-grade="低年级趣味">低年级趣味（1-3年级）</button>
+          <button class="pill-item pill-grade" data-grade="通用百搭">通用百搭（全学段）</button>
+          <button class="pill-item pill-grade" data-grade="中高年级高分">中高年级高分（4-6+年级）</button>
+        </div>
+
+        <!-- 搜索与遮词模式开关 -->
+        <div class="search-bar-row">
+          <div class="search-input-wrapper">
+            <span class="search-icon">🔍</span>
+            <input type="text" class="search-input" id="sentence-search-input" placeholder="检索好句词语、出处或技巧，例如：乐坏了、风、背影、第12讲...">
+          </div>
+
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; background: var(--bg-surface); padding: 7px 14px; border-radius: var(--radius-btn); border: 1px solid var(--border-light); font-size: 13px; font-weight: 600;">
+            <input type="checkbox" id="toggle-mask-mode" checked style="width: 16px; height: 16px; accent-color: var(--brand-pine);">
+            <span>留白填空（遮词背诵）</span>
+          </label>
+          <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; background: var(--bg-surface); padding: 7px 14px; border-radius: var(--radius-btn); border: 1px solid var(--border-light); font-size: 13px; font-weight: 600;">
+            <input type="checkbox" id="toggle-unmastered-only" style="width: 16px; height: 16px; accent-color: var(--seal-vermilion, #c84b31);">
+            <span>只看未背牢 / 再练练</span>
+          </label>
+        </div>
+
+        <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;" id="sentence-total-count">
+          （共加载 100 条佳句）
+        </div>
+
+        <!-- 好句卡片列表 -->
+        <div class="card-grid" id="sentence-card-grid"></div>
+      </div>
+
+      <!-- 子视图 B：3D 变身卡 -->
+      <div id="sentence-magic-view-wrap" style="display: none;">
+        <div class="flip-carousel-container">
+          <div style="font-size: 13px; color: var(--accent-slate); font-weight: 700; margin-bottom: 4px;">干巴句变身魔法</div>
+          <div style="font-size: 19px; font-weight: 700; color: var(--text-primary);">拒绝平淡直白，学会“绕一绕”的生动表达</div>
+          <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px;" id="flip-counter-text">1 / 10</div>
+
+          <!-- 3D 翻卡主体 -->
+          <div class="flip-card-perspective">
+            <div class="flip-card-inner" id="magic-flip-card-inner">
+              <div class="flip-face flip-front">
+                <span class="flip-badge dry">平淡原句</span>
+                <div class="flip-content-text" id="flip-front-text">我爸爸今天非常开心。</div>
+                <button class="btn btn-primary" onclick="window.toggleFlipCard()" style="margin-top: 10px; font-size: 13px;">
+                  查看生动改写（翻转）
+                </button>
+              </div>
+
+              <div class="flip-face flip-back">
+                <span class="flip-badge magic">示范佳句</span>
+                <div class="flip-content-text" id="flip-back-text">我爸乐坏了，眼珠子都快找不见了！</div>
+                <div class="flip-tip-box" id="magic-flip-tip">心法：用具体神态画面代替空洞词汇</div>
+                <button class="btn btn-secondary" onclick="window.toggleFlipCard()" style="margin-top: 10px; font-size: 12px;">
+                  翻回原句
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: center; gap: 12px;">
+            <button class="btn btn-secondary" onclick="window.toggleFlipCard()">
+              翻转卡片
+            </button>
+            <button class="btn btn-primary" onclick="window.nextFlipCard()">
+              下一张 →
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ======================================================================
+         页面 3：字词与小练
+         ====================================================================== -->
+    <section class="page-view" id="view-quiz">
+      
+      <div class="module-header">
+        <div>
+          <div class="module-title">字词与小练</div>
+          <div class="module-subtitle">随堂自测“的/地/得”与防身常识；建立专属错字本，消灭易错字。</div>
+        </div>
+      </div>
+
+      <!-- 子页签切换栏 -->
+      <div class="subtab-pill-bar">
+        <button class="subtab-pill active" id="btn-subtab-quiz" onclick="window.switchQuizSubTab('quiz')">
+          随堂专项自测
+        </button>
+        <button class="subtab-pill" id="btn-subtab-wordbook" onclick="window.switchQuizSubTab('wordbook')">
+          我的专属错字本
+        </button>
+      </div>
+
+      <!-- 子容器：随堂自测模块 -->
+      <div id="subtab-wrap-quiz">
+        <div class="quiz-card" style="margin-bottom: 30px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
+            <span style="font-size: 16px; font-weight: 700; color: var(--brand-pine);">随堂练习（每轮 5 题）</span>
+            <div class="filter-pills-row" style="margin-bottom: 0;">
+              <button class="pill-item quiz-cat-pill active" data-cat="全部混合" onclick="window.switchQuizCategory('全部混合')">全部</button>
+              <button class="pill-item quiz-cat-pill" data-cat="的/地/得" onclick="window.switchQuizCategory('的/地/得')">的/地/得</button>
+              <button class="pill-item quiz-cat-pill" data-cat="校园防身" onclick="window.switchQuizCategory('校园防身')">校园防身</button>
+              <button class="pill-item quiz-cat-pill" data-cat="科普与救命" onclick="window.switchQuizCategory('科普与救命')">安全救命</button>
+              <button class="pill-item quiz-cat-pill" data-cat="成语典故" onclick="window.switchQuizCategory('成语典故')">成语典故</button>
+            </div>
+          </div>
+
+          <!-- 答题进行区 -->
+          <div id="quiz-play-area">
+            <div class="quiz-progress-bar-wrap">
+              <div class="quiz-progress-fill" id="quiz-progress-fill"></div>
+            </div>
+            <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px;" id="quiz-step-label">第 1 / 5 题</div>
+            <div class="quiz-question-text" id="quiz-question-text">题目加载中...</div>
+
+            <div class="quiz-options-list" id="quiz-options-list"></div>
+
+            <div class="quiz-explain-card" id="quiz-explain-card" style="display: none;"></div>
+
+            <div style="display: flex; justify-content: flex-end;">
+              <button class="btn btn-primary" id="quiz-next-btn" onclick="window.nextQuizQuestion()" style="display: none;">
+                下一题 →
+              </button>
+            </div>
+          </div>
+
+          <!-- 答题结算区 -->
+          <div id="quiz-summary-area" style="display: none; text-align: center; padding: 24px 10px;">
+            <div style="font-size: 20px; font-weight: 700; color: var(--brand-pine); margin-bottom: 6px;" id="quiz-round-score">
+              本轮测试完成
+            </div>
+            <div style="font-size: 14px; color: var(--text-secondary); margin-bottom: 18px;">
+              每一道题都是巩固语文基础的小基石，多练自见成效。
+            </div>
+            <button class="btn btn-primary" onclick="window.restartQuizRound()">
+              再练一轮
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 子容器：专属错字本 -->
+      <div id="subtab-wrap-wordbook" style="display: none;">
+        <div class="wordbook-add-bar">
+          <input type="text" class="wordbook-input" id="input-wrong-word" placeholder="容易误写的字，如：拔涉">
+          <input type="text" class="wordbook-input" id="input-correct-word" placeholder="正确写法，如：跋涉">
+          <input type="text" class="wordbook-input" id="input-word-note" placeholder="辨析备忘（长途跋涉是用脚走，所以是足字旁）" style="flex: 2;">
+          <button class="btn btn-primary" onclick="window.addWordbookItem()">
+            加入错字本
+          </button>
+        </div>
+
+        <div class="word-card-grid" id="wordbook-card-grid"></div>
+      </div>
+
+    </section>
+
+    <!-- ======================================================================
+         页面 4：作家档案看板 & 沉浸专注钟 (替代灵兽系统)
+         ====================================================================== -->
+    <section class="page-view" id="view-growth">
+      
+      <!-- 学习档案总览看板 -->
+      <div class="stats-overview-grid">
+        <div class="stat-box-card">
+          <div class="stat-box-num" id="stat-memorized-count">0 / 100</div>
+          <div class="stat-box-label">已掌握好句</div>
+        </div>
+        <div class="stat-box-card">
+          <div class="stat-box-num" id="stat-streak-count">1 天</div>
+          <div class="stat-box-label">持笔打卡天数</div>
+        </div>
+        <div class="stat-box-card">
+          <div class="stat-box-num" id="stat-unmastered-words">0 个</div>
+          <div class="stat-box-label">待强化错字</div>
+        </div>
+      </div>
+
+      <!-- 21天持笔打卡足迹 -->
+      <div class="streak-calendar-card">
+        <div style="font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 2px;">
+          21 天持笔打卡足迹
+        </div>
+        <div style="font-size: 12px; color: var(--text-muted);">
+          写作贵在每日动笔。每日完成书房打卡，即可盖上“持笔”印章，坚持 21 天养成受益一生的好习惯。
+        </div>
+        <div class="stamp-grid-21" id="stamp-grid-21"></div>
+      </div>
+
+      <!-- 沉浸番茄钟 -->
+      <div class="pomodoro-card">
+        <div class="pomodoro-mode-switch">
+          <button class="pomo-mode-btn active" data-mode="writing" onclick="window.switchPomodoroMode('writing')">
+            20分钟 写作业专注
+          </button>
+          <button class="pomo-mode-btn" data-mode="math" onclick="window.switchPomodoroMode('math')">
+            10分钟 零错挑战
+          </button>
+        </div>
+
+        <div class="pomo-circle-wrap">
+          <svg class="pomo-svg-ring" width="200" height="200">
+            <circle cx="100" cy="100" r="90" stroke="var(--bg-subtle)" stroke-width="8" fill="none"/>
+            <circle id="pomo-progress-circle" cx="100" cy="100" r="90" stroke="var(--accent-slate)" stroke-width="8" 
+                    fill="none" stroke-linecap="round" stroke-dasharray="565.48" stroke-dashoffset="0"/>
+          </svg>
+          <div class="pomo-time-display" id="pomo-time-text">20:00</div>
+        </div>
+
+        <div class="pomo-controls-row">
+          <button class="btn btn-secondary" onclick="window.resetPomodoro()">
+            重置
+          </button>
+          <button class="btn btn-primary" id="btn-pomo-start" onclick="window.togglePomodoro()" style="min-width: 110px;">
+            开始专注
+          </button>
+        </div>
+      </div>
+
+      <!-- 每日 5 项书房习惯清单 -->
+      <div class="checkin-list-card">
+        <div style="font-size: 16px; font-weight: 700; color: var(--brand-pine); margin-bottom: 2px;">
+          每日 5 项好习惯清单
+        </div>
+        <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 14px;">
+          今日事今日毕，每日静心积累，字字皆有进步。
+        </div>
+        <div id="daily-checkin-list"></div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ========================================================================
+       3. 移动端底部固定导航栏
+       ======================================================================== -->
+  <nav class="mobile-bottom-nav">
+    <button class="mobile-nav-item active" data-tab="methods" onclick="window.switchMainTab('methods')">
+      <span>方法馆</span>
+    </button>
+    <button class="mobile-nav-item" data-tab="sentences" onclick="window.switchMainTab('sentences')">
+      <span>好句库</span>
+    </button>
+    <button class="mobile-nav-item" data-tab="quiz" onclick="window.switchMainTab('quiz')">
+      <span>字词</span>
+    </button>
+    <button class="mobile-nav-item" data-tab="growth" onclick="window.switchMainTab('growth')">
+      <span>专注</span>
+    </button>
+  </nav>
+
+  <!-- ========================================================================
+       4. 弹窗：备份与数据还原
+       ======================================================================== -->
+  <div class="modal-overlay" id="backup-modal">
+    <div class="modal-content-card">
+      <button class="modal-close-btn" onclick="window.closeBackupModal()">✕</button>
+      <div style="font-size: 18px; font-weight: 700; margin-bottom: 6px;">本地学习档案备份与还原</div>
+      <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 18px; line-height: 1.6;">
+        所有背诵进度、打卡记录、错字本和个人摘抄均保存在本机的浏览器缓存中。建议定期导出备份文件，防止清理浏览器数据时丢失。
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        <button class="btn btn-primary" onclick="window.exportBackupJson()">
+          导出备份文件（JSON）
+        </button>
+
+        <div style="border-top: 1px dashed var(--border-light); padding-top: 12px;">
+          <div style="font-size: 13px; font-weight: 600; margin-bottom: 6px;">从备份文件恢复：</div>
+          <input type="file" accept=".json" onchange="window.importBackupJson(event)" style="font-size: 13px;">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       5. 弹窗：收录一条我的好句
+       ======================================================================== -->
+  <div class="modal-overlay" id="add-sentence-modal">
+    <div class="modal-content-card">
+      <button class="modal-close-btn" onclick="window.closeAddSentenceModal()">✕</button>
+      <div style="font-size: 18px; font-weight: 700; margin-bottom: 6px;">收录一条课外好句</div>
+      <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 14px;">
+        在课外书或阅读中遇到的精彩佳句，可存入自己的好句库中一同背诵。
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <div>
+          <label style="font-size: 12px; font-weight: 600;">标题备注：</label>
+          <input type="text" class="wordbook-input" id="cust-title" placeholder="如：林间清风" style="width: 100%; margin-top: 3px;">
+        </div>
+
+        <div style="display: flex; gap: 8px;">
+          <div style="flex: 1;">
+            <label style="font-size: 12px; font-weight: 600;">场景标签：</label>
+            <select id="cust-scene" class="wordbook-input" style="width: 100%; margin-top: 3px;">
+              <option value="写心情情绪">写心情情绪</option>
+              <option value="写妈妈与亲人">写妈妈与亲人</option>
+              <option value="写风景四季">写风景四季</option>
+              <option value="写动物植物">写动物植物</option>
+              <option value="写美食与趣事">写美食与趣事</option>
+              <option value="写校园与学习">写校园与学习</option>
+              <option value="万能惊艳开头">万能惊艳开头</option>
+              <option value="满分哲理结尾">满分哲理结尾</option>
+            </select>
+          </div>
+          <div style="flex: 1;">
+            <label style="font-size: 12px; font-weight: 600;">适用学段：</label>
+            <select id="cust-grade" class="wordbook-input" style="width: 100%; margin-top: 3px;">
+              <option value="通用百搭">通用百搭</option>
+              <option value="低年级趣味">低年级趣味</option>
+              <option value="中高年级高分">中高年级高分</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label style="font-size: 12px; font-weight: 600;">句子正文（必填）：</label>
+          <textarea id="cust-sentence" class="step-input" style="height: 65px; margin-top: 3px;" placeholder="录入打动你的原句..."></textarea>
+        </div>
+
+        <div>
+          <label style="font-size: 12px; font-weight: 600;">背诵填空词（用空格或逗号分隔）：</label>
+          <input type="text" class="wordbook-input" id="cust-mask" placeholder="如：微风 吹拂" style="width: 100%; margin-top: 3px;">
+        </div>
+
+        <div>
+          <label style="font-size: 12px; font-weight: 600;">心得或仿写提示：</label>
+          <input type="text" class="wordbook-input" id="cust-comment" placeholder="如：写夏日午后散步时可套用" style="width: 100%; margin-top: 3px;">
+        </div>
+
+        <button class="btn btn-primary" onclick="window.submitCustomSentence()" style="margin-top: 6px;">
+          存入好句库
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 轻量书房 Toast 提示容器（替代原生 alert） -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- 核心逻辑脚本 -->
+  <script src="./app.js"></script>
+
+</body>
+</html>
