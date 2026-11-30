@@ -128,6 +128,29 @@
     state.streak = streak;
   }
 
+  function normalizeStudyState(raw) {
+    const base = JSON.parse(JSON.stringify(defaultState));
+    const state = Object.assign(base, raw && typeof raw === 'object' ? raw : {});
+    const today = getTodayStr();
+
+    state.customSentences = Array.isArray(state.customSentences) ? state.customSentences : [];
+    state.sentenceStatus = state.sentenceStatus && typeof state.sentenceStatus === 'object' ? state.sentenceStatus : {};
+    state.wordbook = Array.isArray(state.wordbook) ? state.wordbook : JSON.parse(JSON.stringify(defaultState.wordbook));
+    state.checkinHistory = Array.isArray(state.checkinHistory) ? state.checkinHistory : [];
+
+    if (!state.dailyCheckins || state.dailyCheckins.date !== today) {
+      state.dailyCheckins = {
+        date: today,
+        items: getEmptyCheckinItems()
+      };
+    } else {
+      state.dailyCheckins.items = Object.assign(getEmptyCheckinItems(), state.dailyCheckins.items || {});
+    }
+    state.lastActiveDate = today;
+    recalculateStreak(state);
+    return state;
+  }
+
   function loadState() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -137,20 +160,7 @@
         return fresh;
       }
       const parsed = JSON.parse(saved);
-      const state = Object.assign(JSON.parse(JSON.stringify(defaultState)), parsed);
-      const today = getTodayStr();
-
-      if (!state.dailyCheckins || state.dailyCheckins.date !== today) {
-        state.dailyCheckins = {
-          date: today,
-          items: getEmptyCheckinItems()
-        };
-      } else {
-        state.dailyCheckins.items = Object.assign(getEmptyCheckinItems(), state.dailyCheckins.items || {});
-      }
-      state.lastActiveDate = today;
-      recalculateStreak(state);
-      return state;
+      return normalizeStudyState(parsed);
     } catch (e) {
       console.warn('读取本地数据失败，采用初始状态:', e);
       return JSON.parse(JSON.stringify(defaultState));
@@ -159,12 +169,16 @@
 
   let appState = loadState();
 
-  function saveState() {
+  function saveState(options) {
+    const fromRemote = Boolean(options && options.fromRemote);
     try {
       recalculateStreak(appState);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       updateGlobalStatusBadges();
       renderDashboardStats();
+      if (!fromRemote && typeof markLocalStateModified === 'function') {
+        markLocalStateModified();
+      }
     } catch (e) {
       console.error('保存本地数据失败:', e);
     }
@@ -1256,9 +1270,414 @@
   };
 
   // ==========================================================================
-  // 9. 备份与数据管理
+  // 9. 备份与 GitHub 私有库同步引擎 (复用 Alastair06/family-checkin-data)
   // ==========================================================================
+  const SYNC_CONFIG_KEY = 'UNICORN_WRITER_GITHUB_SYNC_V1';
+  const SYNC_META_KEY = 'UNICORN_WRITER_SYNC_META_V1';
+
+  const defaultSyncConfig = {
+    owner: 'Alastair06',
+    repo: 'family-checkin-data',
+    branch: 'main',
+    path: 'unicorn-study/state.json',
+    token: ''
+  };
+
+  const defaultSyncMeta = {
+    dirty: false,
+    localUpdatedAt: 0,
+    lastSyncedAt: 0,
+    lastRemoteUpdatedAt: 0,
+    lastRemoteSha: null,
+    lastError: ''
+  };
+
+  function loadSyncConfig() {
+    try {
+      const raw = localStorage.getItem(SYNC_CONFIG_KEY);
+      if (!raw) return Object.assign({}, defaultSyncConfig);
+      const parsed = JSON.parse(raw);
+      return {
+        owner: (parsed.owner || defaultSyncConfig.owner).trim(),
+        repo: (parsed.repo || defaultSyncConfig.repo).trim(),
+        branch: (parsed.branch || defaultSyncConfig.branch).trim(),
+        path: (parsed.path || defaultSyncConfig.path).trim().replace(/^\/+|\/+$/g, ''),
+        token: (parsed.token || '').trim()
+      };
+    } catch (e) {
+      return Object.assign({}, defaultSyncConfig);
+    }
+  }
+
+  function saveSyncConfig(cfg) {
+    try {
+      localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(cfg));
+    } catch (e) {}
+  }
+
+  function loadSyncMeta() {
+    try {
+      const raw = localStorage.getItem(SYNC_META_KEY);
+      if (!raw) return Object.assign({}, defaultSyncMeta);
+      return Object.assign({}, defaultSyncMeta, JSON.parse(raw));
+    } catch (e) {
+      return Object.assign({}, defaultSyncMeta);
+    }
+  }
+
+  function saveSyncMeta(meta) {
+    try {
+      localStorage.setItem(SYNC_META_KEY, JSON.stringify(meta));
+    } catch (e) {}
+  }
+
+  let syncConfig = loadSyncConfig();
+  let syncMeta = loadSyncMeta();
+  let syncDebounceTimer = null;
+  let isSyncInFlight = false;
+  let syncVisualState = syncConfig.token ? (syncMeta.dirty ? 'warn' : 'synced') : 'idle';
+
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+    }
+    return btoa(binary);
+  }
+
+  function base64ToUtf8(base64) {
+    const clean = (base64 || '').replace(/\s+/g, '');
+    const binary = atob(clean);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new TextDecoder().decode(bytes);
+  }
+
+  function formatSyncClock(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+
+  function updateSyncStatusUI() {
+    const btn = document.getElementById('btn-sync-status');
+    const pill = document.getElementById('sync-modal-state-pill');
+    const metaEl = document.getElementById('sync-modal-meta-text');
+    const hasToken = Boolean(syncConfig.token);
+
+    if (btn) {
+      btn.classList.remove('synced', 'syncing', 'warn');
+      if (!hasToken) {
+        btn.textContent = '☁️ 同步/备份';
+      } else if (syncVisualState === 'syncing') {
+        btn.classList.add('syncing');
+        btn.textContent = '🔄 同步中...';
+      } else if (syncVisualState === 'warn' || syncMeta.lastError) {
+        btn.classList.add('warn');
+        btn.textContent = syncMeta.dirty ? '⚠️ 待同步' : '⚠️ 同步异常';
+      } else {
+        btn.classList.add('synced');
+        btn.textContent = '☁️ 已同步';
+      }
+    }
+
+    if (pill) {
+      pill.classList.remove('ok', 'warn');
+      if (!hasToken) {
+        pill.textContent = '未配置';
+      } else if (syncVisualState === 'syncing') {
+        pill.textContent = '同步中...';
+      } else if (syncMeta.lastError) {
+        pill.classList.add('warn');
+        pill.textContent = '待重试';
+      } else if (syncMeta.dirty) {
+        pill.classList.add('warn');
+        pill.textContent = '本地有新改动';
+      } else {
+        pill.classList.add('ok');
+        pill.textContent = '已连接';
+      }
+    }
+
+    if (metaEl) {
+      const targetStr = `${syncConfig.owner}/${syncConfig.repo}（${syncConfig.path}）`;
+      if (!hasToken) {
+        metaEl.textContent = `默认复用私有库：${targetStr}`;
+      } else if (syncMeta.lastError) {
+        metaEl.textContent = `目标：${targetStr} · 状态：${syncMeta.lastError}`;
+      } else if (syncMeta.lastSyncedAt) {
+        metaEl.textContent = `目标：${targetStr} · 上次同步 ${formatSyncClock(syncMeta.lastSyncedAt)}`;
+      } else {
+        metaEl.textContent = `目标：${targetStr} · 已保存令牌，等待首次同步`;
+      }
+    }
+  }
+
+  function mergeById(primaryList, secondaryList, resolveDuplicate) {
+    const map = new Map();
+    (Array.isArray(secondaryList) ? secondaryList : []).forEach(item => {
+      if (item && item.id) map.set(item.id, item);
+    });
+    (Array.isArray(primaryList) ? primaryList : []).forEach(item => {
+      if (!item || !item.id) return;
+      if (map.has(item.id) && resolveDuplicate) {
+        map.set(item.id, resolveDuplicate(item, map.get(item.id)));
+      } else {
+        map.set(item.id, item);
+      }
+    });
+    return Array.from(map.values());
+  }
+
+  function mergeStudyStates(localRaw, remoteRaw, localTs, remoteTs) {
+    const local = normalizeStudyState(localRaw);
+    const remote = normalizeStudyState(remoteRaw);
+    const preferLocal = (localTs || 0) >= (remoteTs || 0);
+    const primary = preferLocal ? local : remote;
+    const secondary = preferLocal ? remote : local;
+
+    const mergedHistory = Array.from(new Set([...local.checkinHistory, ...remote.checkinHistory])).sort();
+    const today = getTodayStr();
+    const mergedDailyItems = getEmptyCheckinItems();
+    Object.keys(mergedDailyItems).forEach(k => {
+      mergedDailyItems[k] = Boolean((local.dailyCheckins.items && local.dailyCheckins.items[k]) || (remote.dailyCheckins.items && remote.dailyCheckins.items[k]));
+    });
+
+    const mergedSentenceStatus = Object.assign({}, secondary.sentenceStatus, primary.sentenceStatus);
+    const mergedCustom = mergeById(primary.customSentences, secondary.customSentences);
+    const mergedWordbook = mergeById(primary.wordbook, secondary.wordbook, (a, b) => {
+      return Object.assign({}, b, a, { remembered: Boolean(a.remembered || b.remembered) });
+    });
+
+    return normalizeStudyState({
+      soundMuted: primary.soundMuted,
+      customSentences: mergedCustom,
+      sentenceStatus: mergedSentenceStatus,
+      wordbook: mergedWordbook,
+      dailyCheckins: { date: today, items: mergedDailyItems },
+      checkinHistory: mergedHistory
+    });
+  }
+
+  function refreshAllViewsAfterSync() {
+    updateGlobalStatusBadges();
+    renderSentencePocket();
+    renderWordbook();
+    renderDashboardStats();
+    renderCheckinList();
+    const muteBtn = document.getElementById('btn-toggle-sound');
+    if (muteBtn) muteBtn.textContent = appState.soundMuted ? '🔇' : '🔊';
+  }
+
+  function buildGithubHeaders(cfg, isWrite) {
+    const headers = {
+      Authorization: `Bearer ${cfg.token}`,
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28'
+    };
+    if (isWrite) headers['Content-Type'] = 'application/json';
+    return headers;
+  }
+
+  function buildGithubContentsUrl(cfg, withRef) {
+    const encodedPath = cfg.path.split('/').map(encodeURIComponent).join('/');
+    const base = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodedPath}`;
+    return withRef ? `${base}?ref=${encodeURIComponent(cfg.branch)}` : base;
+  }
+
+  async function fetchRemoteGithubState(cfg) {
+    const resp = await fetch(buildGithubContentsUrl(cfg, true), {
+      method: 'GET',
+      cache: 'no-store',
+      headers: buildGithubHeaders(cfg, false)
+    });
+
+    if (resp.status === 404) {
+      return { missing: true, sha: null, remoteState: null, remoteUpdatedAt: 0 };
+    }
+    if (resp.status === 401 || resp.status === 403) {
+      throw new Error('GitHub Token 无效或缺少该私有库的 Contents 读写权限');
+    }
+    if (!resp.ok) {
+      throw new Error(`拉取云端数据失败 (HTTP ${resp.status})`);
+    }
+
+    const data = await resp.json();
+    const rawText = base64ToUtf8(data.content || '');
+    const parsed = rawText.trim() ? JSON.parse(rawText) : {};
+    const remoteState = parsed.state ? normalizeStudyState(parsed.state) : normalizeStudyState(parsed);
+    return {
+      missing: false,
+      sha: data.sha || null,
+      remoteState,
+      remoteUpdatedAt: Number(parsed.updatedAt) || 0
+    };
+  }
+
+  async function pushStateToGithub(cfg, stateToPush, sha, updatedAt) {
+    const payload = {
+      schemaVersion: 1,
+      updatedAt: updatedAt || Date.now(),
+      updatedBy: navigator.userAgent.includes('iPad') ? 'iPad' : 'Web',
+      state: stateToPush
+    };
+    const body = {
+      message: `unicorn-study: sync (${getTodayStr()})`,
+      content: utf8ToBase64(JSON.stringify(payload, null, 2) + '\n'),
+      branch: cfg.branch
+    };
+    if (sha) body.sha = sha;
+
+    const resp = await fetch(buildGithubContentsUrl(cfg, false), {
+      method: 'PUT',
+      cache: 'no-store',
+      headers: buildGithubHeaders(cfg, true),
+      body: JSON.stringify(body)
+    });
+
+    if (resp.status === 409) {
+      const err = new Error('CONFLICT_409');
+      err.code = 409;
+      throw err;
+    }
+    if (resp.status === 401 || resp.status === 403) {
+      throw new Error('GitHub Token 无效或缺少写入权限');
+    }
+    if (!resp.ok) {
+      throw new Error(`写入云端失败 (HTTP ${resp.status})`);
+    }
+
+    const resData = await resp.json();
+    return {
+      sha: resData && resData.content ? resData.content.sha : sha,
+      updatedAt: payload.updatedAt
+    };
+  }
+
+  async function syncWithGithub(options = {}) {
+    const silent = Boolean(options.silent);
+    if (syncDebounceTimer) {
+      clearTimeout(syncDebounceTimer);
+      syncDebounceTimer = null;
+    }
+    if (!syncConfig.token) {
+      syncVisualState = 'idle';
+      updateSyncStatusUI();
+      return false;
+    }
+    if (isSyncInFlight) return false;
+
+    isSyncInFlight = true;
+    syncVisualState = 'syncing';
+    updateSyncStatusUI();
+
+    try {
+      const remote = await fetchRemoteGithubState(syncConfig);
+      let finalSha = remote.sha;
+      let finalRemoteUpdatedAt = remote.remoteUpdatedAt;
+
+      if (remote.missing) {
+        const pushTs = syncMeta.localUpdatedAt || Date.now();
+        const pushed = await pushStateToGithub(syncConfig, appState, null, pushTs);
+        finalSha = pushed.sha;
+        finalRemoteUpdatedAt = pushed.updatedAt;
+      } else if (!syncMeta.dirty && (syncMeta.localUpdatedAt === 0 || remote.remoteUpdatedAt > syncMeta.lastRemoteUpdatedAt)) {
+        appState = remote.remoteState;
+        saveState({ fromRemote: true });
+        refreshAllViewsAfterSync();
+        finalRemoteUpdatedAt = remote.remoteUpdatedAt;
+      } else if (syncMeta.dirty) {
+        const merged = mergeStudyStates(appState, remote.remoteState, syncMeta.localUpdatedAt, remote.remoteUpdatedAt);
+        appState = merged;
+        saveState({ fromRemote: true });
+        refreshAllViewsAfterSync();
+
+        const pushTs = Math.max(Date.now(), syncMeta.localUpdatedAt || 0, remote.remoteUpdatedAt + 1);
+        try {
+          const pushed = await pushStateToGithub(syncConfig, appState, remote.sha, pushTs);
+          finalSha = pushed.sha;
+          finalRemoteUpdatedAt = pushed.updatedAt;
+        } catch (pushErr) {
+          if (pushErr && pushErr.code === 409) {
+            const latest = await fetchRemoteGithubState(syncConfig);
+            appState = mergeStudyStates(appState, latest.remoteState, pushTs, latest.remoteUpdatedAt);
+            saveState({ fromRemote: true });
+            refreshAllViewsAfterSync();
+            const retryPushed = await pushStateToGithub(syncConfig, appState, latest.sha, Date.now());
+            finalSha = retryPushed.sha;
+            finalRemoteUpdatedAt = retryPushed.updatedAt;
+          } else {
+            throw pushErr;
+          }
+        }
+      }
+
+      syncMeta.dirty = false;
+      syncMeta.lastSyncedAt = Date.now();
+      syncMeta.lastRemoteUpdatedAt = finalRemoteUpdatedAt;
+      syncMeta.lastRemoteSha = finalSha;
+      syncMeta.lastError = '';
+      saveSyncMeta(syncMeta);
+
+      syncVisualState = 'synced';
+      updateSyncStatusUI();
+      if (!silent) {
+        showToast('已完成 GitHub 私有库双向同步！', 'success');
+      }
+      return true;
+    } catch (err) {
+      syncMeta.lastError = err && err.message ? err.message : '网络异常，稍后重试';
+      saveSyncMeta(syncMeta);
+      syncVisualState = 'warn';
+      updateSyncStatusUI();
+      if (!silent) {
+        showToast(syncMeta.lastError, 'warn', 3200);
+      }
+      return false;
+    } finally {
+      isSyncInFlight = false;
+    }
+  }
+
+  function scheduleGithubPush() {
+    if (!syncConfig.token) return;
+    if (syncDebounceTimer) clearTimeout(syncDebounceTimer);
+    syncDebounceTimer = setTimeout(() => {
+      syncDebounceTimer = null;
+      syncWithGithub({ silent: true });
+    }, 1500);
+  }
+
+  function markLocalStateModified() {
+    syncMeta.dirty = true;
+    syncMeta.localUpdatedAt = Date.now();
+    saveSyncMeta(syncMeta);
+    if (syncConfig.token) {
+      syncVisualState = 'warn';
+      updateSyncStatusUI();
+      scheduleGithubPush();
+    }
+  }
+
   window.openBackupModal = function () {
+    const tokenEl = document.getElementById('sync-github-token');
+    const ownerEl = document.getElementById('sync-github-owner');
+    const repoEl = document.getElementById('sync-github-repo');
+    const branchEl = document.getElementById('sync-github-branch');
+    const pathEl = document.getElementById('sync-github-path');
+    if (tokenEl) tokenEl.value = syncConfig.token || '';
+    if (ownerEl) ownerEl.value = syncConfig.owner || defaultSyncConfig.owner;
+    if (repoEl) repoEl.value = syncConfig.repo || defaultSyncConfig.repo;
+    if (branchEl) branchEl.value = syncConfig.branch || defaultSyncConfig.branch;
+    if (pathEl) pathEl.value = syncConfig.path || defaultSyncConfig.path;
+    updateSyncStatusUI();
+
     const modal = document.getElementById('backup-modal');
     if (modal) modal.classList.add('active');
   };
@@ -1266,6 +1685,73 @@
   window.closeBackupModal = function () {
     const modal = document.getElementById('backup-modal');
     if (modal) modal.classList.remove('active');
+  };
+
+  window.saveAndTestGithubSync = async function () {
+    const token = document.getElementById('sync-github-token')?.value.trim() || '';
+    const owner = document.getElementById('sync-github-owner')?.value.trim() || defaultSyncConfig.owner;
+    const repo = document.getElementById('sync-github-repo')?.value.trim() || defaultSyncConfig.repo;
+    const branch = document.getElementById('sync-github-branch')?.value.trim() || defaultSyncConfig.branch;
+    const path = (document.getElementById('sync-github-path')?.value.trim() || defaultSyncConfig.path).replace(/^\/+|\/+$/g, '');
+
+    if (!token) {
+      showToast('请先粘贴你的 GitHub Token (PAT)。', 'warn');
+      return;
+    }
+
+    const nextCfg = { owner, repo, branch, path, token };
+    syncVisualState = 'syncing';
+    updateSyncStatusUI();
+
+    try {
+      const repoResp = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
+        method: 'GET',
+        cache: 'no-store',
+        headers: buildGithubHeaders(nextCfg, false)
+      });
+      if (repoResp.status === 401 || repoResp.status === 403 || repoResp.status === 404) {
+        throw new Error('无法访问该私有仓库，请检查 Token 权限或仓库名');
+      }
+      if (!repoResp.ok) {
+        throw new Error(`连接校验失败 (HTTP ${repoResp.status})`);
+      }
+
+      syncConfig = nextCfg;
+      saveSyncConfig(syncConfig);
+      syncMeta.lastError = '';
+      saveSyncMeta(syncMeta);
+      await syncWithGithub({ silent: false });
+    } catch (err) {
+      syncMeta.lastError = err && err.message ? err.message : '连接测试失败';
+      saveSyncMeta(syncMeta);
+      syncVisualState = 'warn';
+      updateSyncStatusUI();
+      showToast(syncMeta.lastError, 'warn', 3200);
+    }
+  };
+
+  window.syncWithGithubNow = function () {
+    if (!syncConfig.token) {
+      showToast('请先填写并保存 GitHub Token。', 'warn');
+      return Promise.resolve(false);
+    }
+    return syncWithGithub({ silent: false });
+  };
+
+  window.clearGithubSyncToken = function () {
+    if (syncDebounceTimer) {
+      clearTimeout(syncDebounceTimer);
+      syncDebounceTimer = null;
+    }
+    syncConfig.token = '';
+    saveSyncConfig(syncConfig);
+    syncMeta.lastError = '';
+    saveSyncMeta(syncMeta);
+    const tokenEl = document.getElementById('sync-github-token');
+    if (tokenEl) tokenEl.value = '';
+    syncVisualState = 'idle';
+    updateSyncStatusUI();
+    showToast('已清除本机 GitHub 令牌，改为仅本地保存。', 'info');
   };
 
   window.exportBackupJson = function () {
@@ -1284,7 +1770,7 @@
     reader.onload = function (e) {
       try {
         const imported = JSON.parse(e.target.result);
-        appState = Object.assign({}, defaultState, imported);
+        appState = normalizeStudyState(imported);
         saveState();
         showToast('备份数据已恢复，即将刷新页面...', 'success', 1500);
         setTimeout(() => window.location.reload(), 900);
@@ -1473,6 +1959,24 @@
       });
       muteBtn.textContent = appState.soundMuted ? '🔇' : '🔊';
     }
+
+    // GitHub 私有库同步状态初始化与自动拉取/恢复推送
+    updateSyncStatusUI();
+    if (syncConfig.token) {
+      syncWithGithub({ silent: true });
+    }
+
+    window.addEventListener('online', function () {
+      if (syncConfig.token && syncMeta.dirty) {
+        syncWithGithub({ silent: true });
+      }
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && syncConfig.token && (Date.now() - (syncMeta.lastSyncedAt || 0) > 30000)) {
+        syncWithGithub({ silent: true });
+      }
+    });
   });
 
 })();

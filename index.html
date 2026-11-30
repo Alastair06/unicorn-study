@@ -35,7 +35,7 @@
       <div class="status-badge highlight" id="top-memorized-count" title="已背牢好句">已背牢：0/100</div>
       <div class="status-badge" id="top-streak-count" title="持续打卡天数">持笔打卡：1天</div>
       <button class="icon-btn" id="btn-toggle-sound" title="静音开关">🔊</button>
-      <button class="status-badge" onclick="window.openBackupModal()" title="本地进度备份与还原">备份</button>
+      <button class="status-badge sync-badge" id="btn-sync-status" onclick="window.openBackupModal()" title="GitHub 云同步与本地备份">☁️ 同步/备份</button>
     </div>
   </header>
 
@@ -577,22 +577,78 @@
   </nav>
 
   <!-- ========================================================================
-       4. 弹窗：备份与数据还原
+       4. 弹窗：GitHub 云同步 & 本地备份还原
        ======================================================================== -->
   <div class="modal-overlay" id="backup-modal">
     <div class="modal-content-card">
       <button class="modal-close-btn" onclick="window.closeBackupModal()">✕</button>
-      <div style="font-size: 18px; font-weight: 700; margin-bottom: 6px;">本地学习档案备份与还原</div>
-      <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 18px; line-height: 1.6;">
-        所有背诵进度、打卡记录、错字本和个人摘抄均保存在本机的浏览器缓存中。建议定期导出备份文件，防止清理浏览器数据时丢失。
+      <div style="font-size: 18px; font-weight: 700; margin-bottom: 6px;">云端同步与学习档案备份</div>
+      <div style="font-size: 13px; color: var(--text-secondary); margin-bottom: 14px; line-height: 1.6;">
+        开启 GitHub 私有库同步后，iPad 与电脑会自动合并并保存打卡、好句掌握与错字本；令牌仅保存在本机浏览器。
       </div>
 
-      <div style="display: flex; flex-direction: column; gap: 12px;">
-        <button class="btn btn-primary" onclick="window.exportBackupJson()">
+      <!-- GitHub 私有仓库同步区 -->
+      <div class="sync-panel-box">
+        <div class="sync-panel-header">
+          <span style="font-weight: 700; font-size: 14px; color: var(--brand-pine);">☁️ GitHub 私有库自动同步</span>
+          <span class="sync-state-pill" id="sync-modal-state-pill">未配置</span>
+        </div>
+        <div class="sync-meta-line" id="sync-modal-meta-text">
+          默认复用私有库：Alastair06/family-checkin-data（unicorn-study/state.json）
+        </div>
+
+        <div style="margin-top: 10px;">
+          <label for="sync-github-token" style="font-size: 12px; font-weight: 600; display: block; margin-bottom: 4px;">
+            GitHub Token (PAT，仅需私有库 Contents 读写权限)：
+          </label>
+          <input type="password" class="wordbook-input" id="sync-github-token" placeholder="粘贴 github_pat_... 或 ghp_..." autocomplete="off" style="width: 100%; font-size: 16px;">
+        </div>
+
+        <details class="sync-advanced-details">
+          <summary>高级：目标仓库与文件路径（默认已配好，无需修改）</summary>
+          <div class="sync-advanced-grid">
+            <div>
+              <label>GitHub 用户名 (Owner)</label>
+              <input type="text" class="wordbook-input" id="sync-github-owner" placeholder="Alastair06" style="width: 100%; font-size: 16px;">
+            </div>
+            <div>
+              <label>私有仓库名 (Repo)</label>
+              <input type="text" class="wordbook-input" id="sync-github-repo" placeholder="family-checkin-data" style="width: 100%; font-size: 16px;">
+            </div>
+            <div>
+              <label>分支 (Branch)</label>
+              <input type="text" class="wordbook-input" id="sync-github-branch" placeholder="main" style="width: 100%; font-size: 16px;">
+            </div>
+            <div>
+              <label>数据文件路径 (Path)</label>
+              <input type="text" class="wordbook-input" id="sync-github-path" placeholder="unicorn-study/state.json" style="width: 100%; font-size: 16px;">
+            </div>
+          </div>
+        </details>
+
+        <div class="sync-btn-row">
+          <button class="btn btn-primary" onclick="window.saveAndTestGithubSync()" style="flex: 1;">
+            保存并测试连接
+          </button>
+          <button class="btn btn-secondary" onclick="window.syncWithGithubNow()" style="flex: 1;">
+            立即双向同步
+          </button>
+        </div>
+        <div style="display: flex; justify-content: flex-end; margin-top: 6px;">
+          <button type="button" class="btn-delete-custom" onclick="window.clearGithubSyncToken()">
+            清除本机令牌
+          </button>
+        </div>
+      </div>
+
+      <!-- 本地 JSON 文件兜底备份 -->
+      <div style="border-top: 1px dashed var(--border-light); padding-top: 14px; margin-top: 14px; display: flex; flex-direction: column; gap: 10px;">
+        <div style="font-size: 14px; font-weight: 700; color: var(--text-primary);">本地 JSON 文件备份（离线兜底）</div>
+        <button class="btn btn-secondary" onclick="window.exportBackupJson()">
           导出备份文件（JSON）
         </button>
 
-        <div style="border-top: 1px dashed var(--border-light); padding-top: 12px;">
+        <div>
           <div style="font-size: 13px; font-weight: 600; margin-bottom: 6px;">从备份文件恢复：</div>
           <input type="file" accept=".json" onchange="window.importBackupJson(event)" style="font-size: 13px;">
         </div>

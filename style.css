@@ -797,8 +797,8 @@ body {
   border-color: var(--brand-pine);
 }
 
-/* 远近人 / 三拳积木 */
-/* 远近人 / 三拳积木 (iPad 竖屏仍保持横向 3 步连贯，仅手机端转单列) */
+/* 远近人 / 农夫三拳法积木 */
+/* 远近人 / 农夫三拳法积木 (iPad 竖屏仍保持横向 3 步连贯，仅手机端转单列) */
 .step-blocks-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -2092,5 +2092,116 @@ body {
 
   .quiz-option-btn {
     font-size: 16.5px;
+  }
+}
+
+/* ==========================================================================
+   GitHub 私有库同步面板与顶部同步状态徽章
+   ========================================================================== */
+.sync-badge {
+  cursor: pointer;
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.sync-badge.synced {
+  background: rgba(46, 94, 78, 0.1);
+  border-color: rgba(46, 94, 78, 0.28);
+  color: var(--brand-pine, #2e5e4e);
+}
+
+.sync-badge.syncing {
+  background: rgba(91, 114, 138, 0.12);
+  border-color: rgba(91, 114, 138, 0.35);
+  color: var(--accent-slate, #5b728a);
+}
+
+.sync-badge.warn {
+  background: rgba(184, 74, 57, 0.1);
+  border-color: rgba(184, 74, 57, 0.32);
+  color: var(--seal-vermilion, #b84a39);
+}
+
+.sync-panel-box {
+  background: var(--bg-subtle, #f3efe6);
+  border: 1px solid var(--border-light, #e6e0d3);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.sync-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sync-state-pill {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg-surface, #ffffff);
+  color: var(--text-secondary, #5c5954);
+  border: 1px solid var(--border-light, #e6e0d3);
+}
+
+.sync-state-pill.ok {
+  color: var(--brand-pine, #2e5e4e);
+  border-color: rgba(46, 94, 78, 0.35);
+}
+
+.sync-state-pill.warn {
+  color: var(--seal-vermilion, #b84a39);
+  border-color: rgba(184, 74, 57, 0.35);
+}
+
+.sync-meta-line {
+  font-size: 12px;
+  color: var(--text-muted, #8c877e);
+  margin-top: 6px;
+  line-height: 1.5;
+  word-break: break-all;
+}
+
+.sync-advanced-details {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-secondary, #5c5954);
+}
+
+.sync-advanced-details summary {
+  cursor: pointer;
+  user-select: none;
+  font-weight: 600;
+  padding: 4px 0;
+}
+
+.sync-advanced-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.sync-advanced-grid label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted, #8c877e);
+  margin-bottom: 3px;
+}
+
+.sync-btn-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+@media (max-width: 600px) {
+  .sync-advanced-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sync-btn-row {
+    flex-direction: column;
   }
 }
