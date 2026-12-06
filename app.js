@@ -885,19 +885,202 @@
     showToast('已将今日观察便签带入开头积木台。', 'warn');
   };
 
-  // 页面 2 子页签切换
+  // 页面 1 子页签切换
   window.switchMethodSubTab = function (sub) {
     const wrapBlocks = document.getElementById('subtab-wrap-blocks');
     const wrapMethods = document.getElementById('subtab-wrap-methods');
     const wrapMemo = document.getElementById('subtab-wrap-memo');
+    const wrapDiary = document.getElementById('subtab-wrap-diary');
 
     if (wrapBlocks) wrapBlocks.style.display = sub === 'blocks' ? 'block' : 'none';
     if (wrapMethods) wrapMethods.style.display = sub === 'methods' ? 'block' : 'none';
     if (wrapMemo) wrapMemo.style.display = sub === 'memo' ? 'block' : 'none';
+    if (wrapDiary) wrapDiary.style.display = sub === 'diary' ? 'block' : 'none';
 
     document.getElementById('btn-subtab-blocks')?.classList.toggle('active', sub === 'blocks');
     document.getElementById('btn-subtab-methods')?.classList.toggle('active', sub === 'methods');
     document.getElementById('btn-subtab-memo')?.classList.toggle('active', sub === 'memo');
+    document.getElementById('btn-subtab-diary')?.classList.toggle('active', sub === 'diary');
+  };
+
+  // ==========================================================================
+  // 6.5 日记小诊所（本地规则体检 + 一键复制木头老师点评提示词）
+  // ==========================================================================
+  const DIARY_DRAFT_KEY = 'UNICORN_WRITER_DIARY_DRAFT_V1';
+
+  const DIARY_REF_POOL = [
+    { keywords: ['开心', '高兴', '乐', '笑', '好玩', '兴奋'], scene: '写开心', text: '“我爸乐坏了，眼珠子都快找不见了！”' },
+    { keywords: ['紧张', '害怕', '怕', '担心', '慌', '心'], scene: '写紧张', text: '“那短短 5 米的路，我像走了 5 个小时一样漫长。”' },
+    { keywords: ['安静', '静', '夜', '睡', '考'], scene: '写安静', text: '“周围安静到可以听见自己心脏扑通扑通的跳动声。”' },
+    { keywords: ['难过', '伤心', '哭', '眼泪', '委屈'], scene: '写伤心', text: '“我一句话也没说，躲在被子里偷偷难过了一晚上。”' },
+    { keywords: ['想', '希望', '愿望', '如果', '以后', '吃'], scene: '写愿望与童趣结尾', text: '“如果有一天我是校长，我一定让大家吃鸡块吃到饱！”' },
+    { keywords: ['上课', '下课', '老师', '同学', '学校', '铃'], scene: '写上下课对比', text: '“第一声上课哨响是恶魔的坏笑，第二声下课哨响则是天使的拥抱。”' },
+    { keywords: ['走', '离开', '想念', '回家', '一个人', '门'], scene: '写思念与离别', text: '“我甚至不愿意去想，惆怅地走出大门，院子里的那些作物绿得依旧，可我是一个人，身后少了一个熟悉的身影。”' },
+    { keywords: ['游乐', '公园', '风景', '去过', '地方', '玩'], scene: '写惊艳对比开头', text: '“我去过很多游乐园，去过迪士尼，也去过环球影城，但是没有一个地方像独角兽游乐园这样让我牵肠挂肚……”' }
+  ];
+
+  function updateDiaryDraftStats(text) {
+    const statsEl = document.getElementById('diary-draft-stats');
+    if (!statsEl) return;
+    const raw = text || '';
+    const charCount = raw.replace(/\s+/g, '').length;
+    const paraCount = raw.split(/\n+/).map(s => s.trim()).filter(Boolean).length;
+    statsEl.textContent = `当前：${charCount} 字 · ${paraCount} 段`;
+  }
+
+  function pickDiaryReferenceSentence(text) {
+    for (let i = 0; i < DIARY_REF_POOL.length; i++) {
+      const item = DIARY_REF_POOL[i];
+      if (item.keywords.some(kw => text.includes(kw))) {
+        return item;
+      }
+    }
+    return DIARY_REF_POOL[0];
+  }
+
+  window.clearDiaryDraft = function () {
+    const inputEl = document.getElementById('diary-draft-input');
+    const resultEl = document.getElementById('diary-clinic-result');
+    if (inputEl) inputEl.value = '';
+    if (resultEl) {
+      resultEl.style.display = 'none';
+      resultEl.innerHTML = '';
+    }
+    try { localStorage.removeItem(DIARY_DRAFT_KEY); } catch (e) {}
+    updateDiaryDraftStats('');
+    showToast('已清空草稿，可以重新下笔啦。', 'info', 1800);
+  };
+
+  window.runDiaryLocalCheck = function () {
+    const inputEl = document.getElementById('diary-draft-input');
+    const resultEl = document.getElementById('diary-clinic-result');
+    const text = inputEl ? inputEl.value.trim() : '';
+    if (!text || text.replace(/\s+/g, '').length < 6) {
+      showToast('请先写几句日记再体检哦（至少 6 个字）。', 'warn');
+      return;
+    }
+
+    const paragraphs = text.split(/\n+/).map(s => s.trim()).filter(Boolean);
+    const charCount = text.replace(/\s+/g, '').length;
+
+    // 1. 识别闪光信号
+    const praiseList = [];
+    if (paragraphs.length >= 2) {
+      praiseList.push(`已经自然分成了 <strong>${paragraphs.length} 段</strong>，没有写“连体裤”，读起来特别清爽！`);
+    }
+    const sensoryHits = text.match(/看见|看到|听见|听到|闻到|尝到|摸到|红彤彤|亮晶晶|香喷喷|扑通|沙沙|哗啦|暖洋洋|冰凉|软绵绵|金灿灿/g) || [];
+    if (sensoryHits.length > 0) {
+      const uniq = Array.from(new Set(sensoryHits)).slice(0, 3).map(escapeHtml).join('、');
+      praiseList.push(`用上了具体的感官描写（比如：<strong>${uniq}</strong>），画面感一下子就出来了！`);
+    }
+    const actionHits = text.match(/一把|猛地|悄悄|轻轻|大步|飞奔|转身|低头|抬起|拿起|放下|推开/g) || [];
+    if (actionHits.length > 0) {
+      const uniqAct = Array.from(new Set(actionHits)).slice(0, 3).map(escapeHtml).join('、');
+      praiseList.push(`细节动作写得很生动（比如：<strong>${uniqAct}</strong>），很有画面感！`);
+    }
+    if (praiseList.length === 0) {
+      const firstSentence = escapeHtml(paragraphs[0].split(/[。！？!?]/)[0].slice(0, 26));
+      praiseList.push(`你已经勇敢记下了今天发生的事（如“${firstSentence}${paragraphs[0].length > 26 ? '…' : ''}”），真实记录就是最棒的开始！`);
+    }
+
+    // 2. 对症挑选最多 2 个纯写作小魔法（启发式提问，绝不代写）
+    const magics = [];
+    if (paragraphs.length === 1 && charCount >= 55) {
+      magics.push('<strong>【分段小魔法】</strong>整篇日记现在连成一段啦，像“穿连体裤”。试试在“事情开始”、“最精彩的过程”或“最后的心情”之间按一下换行，拆成 2～3 段会更舒服！');
+    }
+
+    const straightEmotions = text.match(/很开心|很高兴|很兴奋|非常开心|好开心|真开心|很难过|很伤心|真难过|很生气|好生气|很害怕|很紧张|很后悔|非常感动|特别难忘/g) || [];
+    if (straightEmotions.length > 0 && magics.length < 2) {
+      const emStr = Array.from(new Set(straightEmotions)).slice(0, 2).map(w => `“${escapeHtml(w)}”`).join('、');
+      magics.push(`<strong>【绕一绕法则】</strong>句中直接写了 ${emStr}。挑 1 处试试把它藏起来：当时你的眉毛、嘴角、手脚做了什么小动作？或者周围突然变快还是变慢了？`);
+    }
+
+    if (magics.length < 2 && actionHits.length === 0) {
+      magics.push('<strong>【农夫三拳法】</strong>挑今天最让你难忘的 1 个瞬间，试试放慢镜头，把一个大动作拆成“先……接着……最后……”三个小动作写出来！');
+    }
+
+    if (magics.length < 2 && sensoryHits.length === 0) {
+      magics.push('<strong>【五官法】</strong>点亮 1～2 个感官：当时眼睛看到了什么颜色、耳朵听到了什么声音，或者鼻子闻到了什么味道？加进去 1 句就立刻鲜活！');
+    }
+
+    // 3. 轻提醒（的/地/得 & 结尾，最多附 1 句温和括号提示）
+    const dedideWarnings = [];
+    const deBeforeVerb = text.match(/[^，。！？\s]{1,2}的(?:跑|走|跳|笑|哭|说|看|喊|飞奔|大喊|点头|拍手)/g) || [];
+    const deAfterAdj = text.match(/(?:开心|高兴|激动|紧张|飞快|轻轻|悄悄)的(?:跳|跑|走|笑|说|看)/g) || [];
+    const deAfterVerb = text.match(/(?:跑|跳|笑|写|吃|玩|说)的(?:很快|很慢|很好|很开心|很香|极了|不得了)/g) || [];
+    const allDe = Array.from(new Set([...deBeforeVerb, ...deAfterAdj, ...deAfterVerb])).slice(0, 2);
+    if (allDe.length > 0) {
+      dedideWarnings.push(`（顺手小提醒：文中的 ${allDe.map(w => `“${escapeHtml(w)}”`).join('、')} 可以对照一下“动词前面用‘地’，动词后面接程度用‘得’”哦。）`);
+    }
+
+    const refItem = pickDiaryReferenceSentence(text);
+
+    if (resultEl) {
+      resultEl.innerHTML = `
+        <div class="diary-diag-block">
+          <div class="diary-diag-title">1. 🌟 写得真、写得棒的地方</div>
+          <ul class="diary-diag-list">
+            ${praiseList.map(p => `<li>${p}</li>`).join('')}
+          </ul>
+        </div>
+        <div class="diary-diag-block magic">
+          <div class="diary-diag-title">2. ✨ 今天送你 ${magics.length} 个升级小魔法（挑 1 个试试就行）</div>
+          <ul class="diary-diag-list">
+            ${magics.map(m => `<li>${m}</li>`).join('')}
+            ${dedideWarnings.map(w => `<li style="color: var(--text-muted);">${w}</li>`).join('')}
+          </ul>
+        </div>
+        <div class="diary-diag-block ref">
+          <div class="diary-diag-title">3. 📖 课上小伙伴的灵感参考（${escapeHtml(refItem.scene)}）</div>
+          <div style="font-size: 14px; color: var(--text-secondary); line-height: 1.7;">${escapeHtml(refItem.text)}</div>
+        </div>
+      `;
+      resultEl.style.display = 'flex';
+    }
+
+    appState.dailyCheckins.items.writingPractice = true;
+    saveState();
+    renderCheckinList();
+    playGentleChime();
+    showToast('本地体检完成，挑 1 个小魔法试试改写吧！', 'success');
+  };
+
+  window.copyDiaryCoachPrompt = function () {
+    const inputEl = document.getElementById('diary-draft-input');
+    const text = inputEl ? inputEl.value.trim() : '';
+    if (!text) {
+      showToast('请先输入或粘贴孩子的日记正文，再复制提示词哦。', 'warn');
+      return;
+    }
+
+    const promptText = [
+      '请你化身《独角兽写作营》的木头老师，用温暖、平等、孩子听得懂的大白话，按以下纯写作技法点评这篇日记：',
+      '【点评原则】',
+      '1. 绝不代写或给出“修改后范文”，把笔留给孩子；',
+      '2. 不提家长说教或“四要四不要”，只聊具体写作技法；',
+      '3. 每次只挑 1-2 个最容易出彩的技法（从“远近人、农夫三拳法、五官法、绕一绕、写景三段式、分段与结尾”中对症挑选），若有“的/地/得”或错漏字只在末尾用括号轻提醒 1-2 处。',
+      '【固定输出三步】',
+      '1. 🌟 写得最真、最棒的地方：直接引用 1-2 处原句或细节精准夸奖；',
+      '2. ✨ 今天送你 1-2 个升级小魔法：用“挑 1 个试试就行”的口吻，给 2-3 个好回答的启发小问题；',
+      '3. 📖 课上小伙伴的灵感参考：附 1 句贴近场景的好句启发灵感。',
+      '',
+      '【孩子的日记正文】',
+      text
+    ].join('\n');
+
+    const onSuccess = () => {
+      showToast('点评提示词已复制！切到豆包或 Gemini 直接粘贴即可。', 'success', 3200);
+    };
+
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(promptText).then(onSuccess).catch(() => {
+        if (fallbackCopyText(promptText)) onSuccess();
+        else showToast('当前浏览器限制自动复制，请长按输入框手动复制日记。', 'warn', 3200);
+      });
+    } else {
+      if (fallbackCopyText(promptText)) onSuccess();
+      else showToast('当前浏览器限制自动复制，请长按输入框手动复制日记。', 'warn', 3200);
+    }
   };
 
   // ==========================================================================
@@ -1958,6 +2141,20 @@
         saveState();
       });
       muteBtn.textContent = appState.soundMuted ? '🔇' : '🔊';
+    }
+
+    // 日记小诊所草稿恢复与自动保存
+    const diaryInput = document.getElementById('diary-draft-input');
+    if (diaryInput) {
+      try {
+        const savedDraft = localStorage.getItem(DIARY_DRAFT_KEY);
+        if (savedDraft) diaryInput.value = savedDraft;
+      } catch (e) {}
+      updateDiaryDraftStats(diaryInput.value);
+      diaryInput.addEventListener('input', function () {
+        updateDiaryDraftStats(this.value);
+        try { localStorage.setItem(DIARY_DRAFT_KEY, this.value); } catch (e) {}
+      });
     }
 
     // GitHub 私有库同步状态初始化与自动拉取/恢复推送

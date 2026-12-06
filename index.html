@@ -93,6 +93,9 @@
         <button class="subtab-pill" id="btn-subtab-memo" onclick="window.switchMethodSubTab('memo')">
           每日观察微便签
         </button>
+        <button class="subtab-pill" id="btn-subtab-diary" onclick="window.switchMethodSubTab('diary')">
+          日记小诊所（自检·点评）
+        </button>
       </div>
 
       <!-- 子容器 A：17张核心口诀速查卡 (默认首屏) -->
@@ -268,6 +271,38 @@
               将此便签带入开头提纲
             </button>
           </div>
+        </div>
+      </div>
+
+      <!-- 子容器 D：日记小诊所（本地规则体检 + 一键复制木头老师三步点评提示词） -->
+      <div id="subtab-wrap-diary" style="display: none;">
+        <div class="diary-clinic-card">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+            <div>
+              <div style="font-size: 18px; font-weight: 700; color: var(--brand-pine);">木头老师 · 日记小诊所</div>
+              <div style="font-size: 13px; color: var(--text-secondary); margin-top: 4px; line-height: 1.6;">
+                写完日记贴进来，先用本地心法做一次体检（查分段、绕一绕、的/地/得），也可以一键复制点评提示词发给豆包或 Gemini 免费精批。草稿会自动保存在本机。
+              </div>
+            </div>
+          </div>
+
+          <textarea id="diary-draft-input" class="diary-draft-textarea" placeholder="把今天的日记写在这里或粘贴进来（支持换行分段）...&#10;例如：今天放学后，天空飘着细细的小雨。我背着书包小跑着回到家……"></textarea>
+
+          <div class="diary-draft-meta">
+            <span id="diary-draft-stats">当前：0 字 · 0 段</span>
+            <button type="button" class="btn-delete-custom" onclick="window.clearDiaryDraft()">清空重写</button>
+          </div>
+
+          <div class="diary-clinic-actions">
+            <button class="btn btn-primary" onclick="window.runDiaryLocalCheck()">
+              🔍 本地体检一下
+            </button>
+            <button class="btn btn-secondary" onclick="window.copyDiaryCoachPrompt()">
+              ✨ 复制点评提示词（去 Gemini / 豆包）
+            </button>
+          </div>
+
+          <div id="diary-clinic-result" class="diary-clinic-result" style="display: none;"></div>
         </div>
       </div>
 

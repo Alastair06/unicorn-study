@@ -2205,3 +2205,108 @@ body {
     flex-direction: column;
   }
 }
+
+/* ==========================================================================
+   日记小诊所（本地规则体检 + 一键复制木头老师点评提示词）
+   ========================================================================== */
+.diary-clinic-card {
+  max-width: 880px;
+  margin: 0 auto;
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-light, #e6e0d3);
+  border-radius: 16px;
+  padding: 22px 24px;
+  box-shadow: 0 3px 14px rgba(43, 42, 41, 0.05);
+}
+
+.diary-draft-textarea {
+  width: 100%;
+  min-height: 190px;
+  padding: 14px 16px;
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--text-primary, #2b2a29);
+  background: var(--bg-canvas, #faf7f0);
+  border: 1px solid var(--border-light, #e6e0d3);
+  border-radius: 12px;
+  resize: vertical;
+  font-family: inherit;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.diary-draft-textarea:focus {
+  outline: none;
+  border-color: var(--brand-pine, #2e5e4e);
+  background: #ffffff;
+}
+
+.diary-draft-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--text-muted, #8c877e);
+}
+
+.diary-clinic-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.diary-clinic-actions .btn {
+  min-height: 44px;
+  flex: 1;
+  min-width: 210px;
+}
+
+.diary-clinic-result {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--border-light, #e6e0d3);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.diary-diag-block {
+  background: var(--bg-subtle, #f3efe6);
+  border-radius: 12px;
+  padding: 14px 16px;
+  border-left: 4px solid var(--brand-pine, #2e5e4e);
+}
+
+.diary-diag-block.magic {
+  border-left-color: var(--accent-slate, #5b728a);
+}
+
+.diary-diag-block.ref {
+  border-left-color: #c88a36;
+}
+
+.diary-diag-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary, #2b2a29);
+  margin-bottom: 6px;
+}
+
+.diary-diag-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-secondary, #5c5954);
+}
+
+@media (max-width: 768px) {
+  .diary-clinic-card {
+    padding: 16px;
+  }
+
+  .diary-clinic-actions {
+    flex-direction: column;
+  }
+}

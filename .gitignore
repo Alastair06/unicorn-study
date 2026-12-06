@@ -1,4 +1,5 @@
 .DS_Store
+.agent/
 *.docx
 *.md
 *.command
