@@ -2301,6 +2301,40 @@ body {
   color: var(--text-secondary, #5c5954);
 }
 
+.diary-diag-list li + li {
+  margin-top: 8px;
+}
+
+.diary-quote-chip {
+  display: block;
+  margin: 4px 0 6px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.78);
+  border-radius: 8px;
+  border: 1px dashed rgba(46, 94, 78, 0.35);
+  color: var(--text-primary, #2b2a29);
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+
+.diary-ai-output {
+  background: var(--bg-subtle, #f3efe6);
+  border-radius: 12px;
+  padding: 16px 18px;
+  border-left: 4px solid var(--brand-pine, #2e5e4e);
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--text-primary, #2b2a29);
+}
+
+.diary-ai-output p {
+  margin: 0 0 10px;
+}
+
+.diary-ai-output p:last-child {
+  margin-bottom: 0;
+}
+
 @media (max-width: 768px) {
   .diary-clinic-card {
     padding: 16px;

@@ -295,12 +295,48 @@
 
           <div class="diary-clinic-actions">
             <button class="btn btn-primary" onclick="window.runDiaryLocalCheck()">
-              🔍 本地体检一下
+              🔍 本地逐句诊断
+            </button>
+            <button class="btn btn-secondary" id="btn-diary-ai-coach" onclick="window.runDiaryAiCoach()">
+              🤖 AI 老师深度精批
             </button>
             <button class="btn btn-secondary" onclick="window.copyDiaryCoachPrompt()">
-              ✨ 复制点评提示词（去 Gemini / 豆包）
+              ✨ 复制提示词（去豆包 / Gemini）
             </button>
           </div>
+
+          <details id="diary-ai-config-details" class="sync-advanced-details" style="margin-top: 12px;">
+            <summary>⚙️ 可选：配置自己的 AI 接口，在网页内 3 秒直出老师精批（Key 仅存本机）</summary>
+            <div class="sync-panel-box" style="margin-top: 8px;">
+              <div class="sync-advanced-grid">
+                <div>
+                  <label for="diary-ai-provider">接口服务商预设</label>
+                  <select id="diary-ai-provider" class="wordbook-input" onchange="window.onDiaryAiProviderChange()" style="width: 100%; font-size: 16px;">
+                    <option value="deepseek">DeepSeek（推荐，极便宜）</option>
+                    <option value="qwen">通义千问 (阿里云百炼)</option>
+                    <option value="gemini">Google Gemini</option>
+                    <option value="custom">自定义 OpenAI 兼容接口</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="diary-ai-model">模型名称</label>
+                  <input type="text" class="wordbook-input" id="diary-ai-model" placeholder="deepseek-chat" style="width: 100%; font-size: 16px;">
+                </div>
+                <div style="grid-column: 1 / -1;">
+                  <label for="diary-ai-baseurl">接口地址 (Endpoint URL)</label>
+                  <input type="text" class="wordbook-input" id="diary-ai-baseurl" placeholder="https://api.deepseek.com/chat/completions" style="width: 100%; font-size: 16px;">
+                </div>
+                <div style="grid-column: 1 / -1;">
+                  <label for="diary-ai-apikey">API Key（仅存当前浏览器，绝不上传 GitHub）</label>
+                  <input type="password" class="wordbook-input" id="diary-ai-apikey" placeholder="粘贴 sk-... 或 AIza..." autocomplete="off" style="width: 100%; font-size: 16px;">
+                </div>
+              </div>
+              <div class="sync-btn-row" style="margin-top: 10px;">
+                <button type="button" class="btn btn-primary" onclick="window.saveDiaryAiConfig()">保存 AI 配置</button>
+                <button type="button" class="btn btn-secondary" onclick="window.clearDiaryAiConfig()">清除本机 Key</button>
+              </div>
+            </div>
+          </details>
 
           <div id="diary-clinic-result" class="diary-clinic-result" style="display: none;"></div>
         </div>
