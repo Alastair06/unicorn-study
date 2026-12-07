@@ -910,6 +910,7 @@
   const DIARY_AI_CONFIG_KEY = 'UNICORN_WRITER_DIARY_AI_V1';
 
   const DIARY_AI_PRESETS = {
+    sensenova: { baseUrl: 'https://token.sensenova.cn/v1/chat/completions', model: 'sensenova-6.8-flash-lite' },
     deepseek: { baseUrl: 'https://api.deepseek.com/chat/completions', model: 'deepseek-chat' },
     qwen: { baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', model: 'qwen-plus' },
     gemini: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', model: 'gemini-2.5-flash' },
@@ -930,9 +931,9 @@
   function loadDiaryAiConfig() {
     try {
       const raw = localStorage.getItem(DIARY_AI_CONFIG_KEY);
-      if (!raw) return Object.assign({ provider: 'deepseek', apiKey: '' }, DIARY_AI_PRESETS.deepseek);
+      if (!raw) return Object.assign({ provider: 'sensenova', apiKey: '' }, DIARY_AI_PRESETS.sensenova);
       const parsed = JSON.parse(raw);
-      const provider = parsed.provider && DIARY_AI_PRESETS[parsed.provider] ? parsed.provider : 'deepseek';
+      const provider = parsed.provider && DIARY_AI_PRESETS[parsed.provider] ? parsed.provider : 'sensenova';
       return {
         provider,
         baseUrl: (parsed.baseUrl || DIARY_AI_PRESETS[provider].baseUrl || '').trim(),
@@ -940,7 +941,7 @@
         apiKey: (parsed.apiKey || '').trim()
       };
     } catch (e) {
-      return Object.assign({ provider: 'deepseek', apiKey: '' }, DIARY_AI_PRESETS.deepseek);
+      return Object.assign({ provider: 'sensenova', apiKey: '' }, DIARY_AI_PRESETS.sensenova);
     }
   }
 
