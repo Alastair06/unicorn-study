@@ -1,5 +1,5 @@
 /* ==========================================================================
-   独角兽小作家口袋书房 — 极简书卷风样式表 (style.css)
+   独角兽小作家口袋书房 · 极简书卷风样式表 (style.css)
    设计定位：沉静文人书房 × 纸质手账质感 (去花俏、去网游化、专注阅读与写作)
    ========================================================================== */
 
@@ -29,7 +29,7 @@
   /* 3. 墨色文字层级 (阅读极度舒适) */
   --text-primary: #242220;       /* 焦墨色 */
   --text-secondary: #5C5852;     /* 浓墨微淡 */
-  --text-muted: #8C867D;         /* 浅墨提示 */
+  --text-muted: #615C55;         /* 浅墨提示 (WCAG >= 4.5:1 达标) */
   --text-white: #FFFFFF;
 
   /* 4. 纸感线条、圆角与克制微阴影 (摒弃浮夸大投影) */
@@ -131,7 +131,7 @@ body {
 }
 
 .brand-subtitle {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-muted);
   margin-left: 6px;
   font-weight: normal;
@@ -476,7 +476,7 @@ body {
   border: 1px solid var(--brand-pine);
   color: var(--brand-pine);
   background: var(--brand-pine-soft);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 4px;
@@ -499,7 +499,7 @@ body {
 }
 
 .tag-badge {
-  font-size: 11px;
+  font-size: 13px;
   padding: 2px 8px;
   border-radius: 4px;
   font-weight: 600;
@@ -675,7 +675,7 @@ body {
 }
 
 .flip-badge {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   padding: 3px 10px;
   border-radius: 4px;
@@ -797,12 +797,11 @@ body {
   border-color: var(--brand-pine);
 }
 
-/* 远近人 / 农夫三拳法积木 */
-/* 远近人 / 农夫三拳法积木 (iPad 竖屏仍保持横向 3 步连贯，仅手机端转单列) */
+/* 远近人 / 农夫三拳法积木：纵向递进步骤流，贴合思考动线 */
 .step-blocks-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   margin-bottom: 18px;
 }
 
@@ -830,7 +829,7 @@ body {
 }
 
 .step-block-hint {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-muted);
   margin-bottom: 8px;
 }
@@ -862,12 +861,12 @@ body {
 }
 
 .sense-circle-btn {
-  width: 52px;
-  height: 52px;
+  width: 60px;
+  height: 58px;
   border-radius: 10px;
   border: 1px solid var(--border-light);
   background: var(--bg-surface);
-  font-size: 18px;
+  font-size: 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -877,7 +876,7 @@ body {
 }
 
 .sense-circle-btn span {
-  font-size: 10px;
+  font-size: 13px;
   color: var(--text-secondary);
   font-weight: 600;
 }
@@ -989,12 +988,10 @@ body {
 }
 
 .memo-card-title {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--accent-slate);
-  letter-spacing: 1px;
   margin-bottom: 10px;
-  text-transform: uppercase;
 }
 
 .memo-card-content {
@@ -1161,8 +1158,8 @@ body {
    ========================================================================== */
 .stats-overview-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
+  grid-template-columns: 1.45fr 1fr 1fr;
+  gap: 14px;
   margin-bottom: 24px;
 }
 
@@ -1181,6 +1178,11 @@ body {
   text-align: center;
 }
 
+.stat-box-card:first-child {
+  border-left: 4px solid var(--brand-pine);
+  text-align: left;
+}
+
 .stat-box-num {
   font-size: 32px;
   font-weight: 700;
@@ -1190,7 +1192,7 @@ body {
 }
 
 .stat-box-label {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-secondary);
   margin-top: 4px;
 }
@@ -1226,7 +1228,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-muted);
   background: var(--bg-canvas);
   position: relative;
@@ -1240,11 +1242,11 @@ body {
 }
 
 .stamp-cell.active::after {
-  content: "印·恒";
-  font-size: 10px;
+  content: "印";
+  font-size: 13px;
   font-family: var(--font-serif);
   border: 1px solid var(--seal-vermilion);
-  padding: 1px 3px;
+  padding: 0 4px;
   border-radius: 2px;
   margin-top: 2px;
 }
@@ -1438,7 +1440,7 @@ body {
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   padding: 4px 10px;
@@ -1504,8 +1506,8 @@ body {
 .btn-delete-custom {
   border: none;
   background: transparent;
-  color: var(--text-muted, #8c877e);
-  font-size: 12px;
+  color: var(--text-muted);
+  font-size: 13px;
   cursor: pointer;
   padding: 4px 8px;
   border-radius: 6px;
@@ -1558,7 +1560,7 @@ body {
 
   .status-badge {
     padding: 4px 8px;
-    font-size: 12px;
+    font-size: 13px;
     white-space: nowrap;
     flex-shrink: 0;
   }
@@ -1608,7 +1610,7 @@ body {
   .mobile-bottom-nav button,
   .mobile-bottom-nav .mobile-nav-item {
     min-height: 44px;
-    font-size: 12px;
+    font-size: 13px;
   }
 
   /* 4. 防止 iOS Safari 点击输入框时自动放大页面 */
@@ -2136,7 +2138,7 @@ body {
 }
 
 .sync-state-pill {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   padding: 3px 9px;
   border-radius: 999px;
@@ -2156,8 +2158,8 @@ body {
 }
 
 .sync-meta-line {
-  font-size: 12px;
-  color: var(--text-muted, #8c877e);
+  font-size: 13px;
+  color: var(--text-muted);
   margin-top: 6px;
   line-height: 1.5;
   word-break: break-all;
@@ -2165,7 +2167,7 @@ body {
 
 .sync-advanced-details {
   margin-top: 10px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-secondary, #5c5954);
 }
 
@@ -2185,8 +2187,8 @@ body {
 
 .sync-advanced-grid label {
   display: block;
-  font-size: 11px;
-  color: var(--text-muted, #8c877e);
+  font-size: 13px;
+  color: var(--text-muted);
   margin-bottom: 3px;
 }
 
@@ -2245,8 +2247,8 @@ body {
   justify-content: space-between;
   align-items: center;
   margin-top: 8px;
-  font-size: 12px;
-  color: var(--text-muted, #8c877e);
+  font-size: 14px;
+  color: var(--text-muted);
 }
 
 .diary-clinic-actions {

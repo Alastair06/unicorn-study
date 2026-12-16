@@ -716,7 +716,7 @@
     detailBox.innerHTML = `
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
         <span style="font-size: 15px; font-weight: 700; color: var(--accent-slate);">${topic.title}（${topic.grade}）</span>
-        <span style="font-size: 12px; color: var(--text-secondary);">推荐技法：${topic.recommended_methods.join('、')}</span>
+        <span style="font-size: 14px; color: var(--text-secondary);">推荐技法：${topic.recommended_methods.join('、')}</span>
       </div>
       <div class="topic-pitfall" style="margin-bottom: 4px;">
         避坑警示：${topic.pitfall}
@@ -725,7 +725,7 @@
         破题思路：${topic.tip}
       </div>
       ${relatedSentences ? `
-      <div style="background: var(--bg-canvas); padding: 6px 10px; border-radius: 6px; font-size: 12px; color: var(--text-secondary);">
+      <div style="background: var(--bg-canvas); padding: 8px 12px; border-radius: 6px; font-size: 14px; color: var(--text-secondary);">
         参考范句：<span style="color: var(--brand-pine); font-weight: 600;">${relatedSentences}</span>
       </div>` : ''}
     `;
@@ -1588,18 +1588,18 @@
         <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 10px;">
           <div class="rice-grid-box">${leadChar}</div>
           <div>
-            <div style="font-size: 12px; color: var(--seal-vermilion); text-decoration: line-through;">误写：${escapeHtml(w.wrongWord)}</div>
+            <div style="font-size: 14px; color: var(--seal-vermilion); text-decoration: line-through;">误写：${escapeHtml(w.wrongWord)}</div>
             <div style="font-size: 17px; font-weight: 700; color: var(--brand-pine);">正字：${escapeHtml(w.correctWord)}</div>
           </div>
         </div>
-        <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 10px; background: var(--bg-canvas); padding: 6px 8px; border-radius: 6px;">
+        <div style="font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 10px; background: var(--bg-canvas); padding: 8px 10px; border-radius: 6px;">
           要点：${escapeHtml(w.note || '牢记结构与笔画。')}
         </div>
         <div style="margin-top: auto; display: flex; justify-content: space-between; align-items: center;">
-          <button class="btn btn-secondary" onclick="window.toggleWordRemembered('${safeId}')" style="font-size: 12px; padding: 3px 8px; min-height: 28px;">
+          <button class="btn btn-secondary" onclick="window.toggleWordRemembered('${safeId}')" style="font-size: 13px; padding: 5px 12px; min-height: 36px;">
             ${w.remembered ? '✓ 已掌握' : '标记掌握'}
           </button>
-          <button style="border: none; background: none; color: var(--text-muted); cursor: pointer; font-size: 12px;" onclick="window.deleteWord('${safeId}')">
+          <button style="border: none; background: none; color: var(--text-muted); cursor: pointer; font-size: 13px; padding: 6px 8px;" onclick="window.deleteWord('${safeId}')">
             移除
           </button>
         </div>
