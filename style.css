@@ -2193,3 +2193,365 @@ button {
     flex-direction: column;
   }
 }
+
+/* ==========================================================================
+   三国杀武将册 & 完课彩蛋（Apple 纯白画廊风 · 高对比克制势力标签）
+   ========================================================================== */
+.faction-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.faction-wei {
+  background: #EDF4FC;
+  color: #1E4E8C;
+}
+
+.faction-shu {
+  background: #FDF1F0;
+  color: #A93226;
+}
+
+.faction-wu {
+  background: #ECF8F1;
+  color: #1B7A43;
+}
+
+.faction-qun {
+  background: #F2EFEA;
+  color: #524940;
+}
+
+.faction-god {
+  background: #FDF6E3;
+  color: #7A5300;
+}
+
+/* 完课三选一翻牌卡 */
+.today-reward-card {
+  border-color: var(--accent-blue-border);
+  background: #FFFFFF;
+}
+
+.reward-subtitle {
+  margin: 0 0 16px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.reward-offer-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.reward-blind-card {
+  flex: 1 1 200px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  border-radius: 16px;
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease-spring), border-color 0.2s var(--ease-spring), background 0.2s var(--ease-spring), box-shadow 0.2s var(--ease-spring);
+}
+
+.reward-blind-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-blue);
+  background: var(--accent-blue-soft);
+  box-shadow: 0 8px 20px rgba(0, 113, 227, 0.1);
+}
+
+.reward-blind-card:active {
+  transform: scale(0.98);
+}
+
+.reward-blind-title {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.reward-blind-cta {
+  margin-top: auto;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-blue-text);
+}
+
+.reward-milestone-box {
+  background: #FDF6E3;
+  border: 1px solid #EBD399;
+  border-radius: 16px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.reward-milestone-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #7A5300;
+}
+
+.reward-milestone-desc {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--text-primary);
+}
+
+.reward-revealed-card {
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-light);
+  border-radius: 16px;
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.reward-revealed-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.reward-revealed-name-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.reward-revealed-name {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.reward-revealed-skills {
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.reward-revealed-quote {
+  font-size: 15px;
+  color: var(--text-primary);
+  font-style: italic;
+}
+
+/* 武将册弹层网格 */
+.generals-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.general-card {
+  width: 100%;
+  border: 1px solid var(--border-light);
+  background: var(--bg-surface);
+  border-radius: 14px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-spring), border-color 0.16s var(--ease-spring), background 0.16s var(--ease-spring);
+}
+
+.general-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent-blue-border);
+}
+
+.general-card.locked {
+  background: var(--bg-canvas);
+  border-style: dashed;
+  border-color: var(--border-strong);
+}
+
+.general-card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.general-order {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.general-card-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.general-card.locked .general-card-name {
+  color: var(--text-secondary);
+}
+
+.general-card-sub {
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* 单将详情 */
+.general-detail-card {
+  margin-top: 14px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-light);
+  border-radius: 16px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.general-detail-title-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.general-detail-name {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.general-detail-epithet {
+  font-size: 16px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.general-skill-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.general-skill-item {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.general-skill-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--accent-blue-text);
+  margin-bottom: 4px;
+}
+
+.general-skill-desc {
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--text-primary);
+}
+
+.general-quote-box {
+  background: var(--bg-surface);
+  border-left: 3px solid var(--accent-blue);
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.general-history-box {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 12px 16px;
+}
+
+@media (max-width: 767px) {
+  .generals-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .top-header-inner {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .header-tools {
+    gap: 5px;
+  }
+
+  .tool-btn {
+    padding: 0 9px;
+    min-height: 36px;
+    font-size: 13px;
+  }
+
+  .tool-icon-btn {
+    width: 34px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .top-header-inner {
+    padding: 0 10px;
+    gap: 6px;
+  }
+
+  .brand-title {
+    font-size: 15px;
+  }
+
+  .header-tools {
+    gap: 4px;
+  }
+
+  .tool-btn {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+
+  .tool-icon-btn {
+    width: 32px;
+  }
+}

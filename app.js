@@ -17,6 +17,7 @@
   const gachaPrompts = Array.isArray(interactivePacks.gacha_prompts) ? interactivePacks.gacha_prompts : [];
   const examTopics = Array.isArray(interactivePacks.exam_topics) ? interactivePacks.exam_topics : [];
   const quizzes = Array.isArray(interactivePacks.quizzes) ? interactivePacks.quizzes : [];
+  const sgsGenerals = Array.isArray(rawData.sgsGenerals) ? rawData.sgsGenerals : [];
 
   const STORAGE_KEY = 'UNICORN_WRITER_STUDY_DESK_V2';
   const SYNC_CONFIG_KEY = 'UNICORN_WRITER_GITHUB_SYNC_V1';
@@ -137,6 +138,16 @@
     };
   }
 
+  function createEmptySgsProgress() {
+    return {
+      unlockedIds: [],
+      lastUnlockDate: '',
+      todayOfferDate: '',
+      todayOfferIds: [],
+      todayUnlockedId: ''
+    };
+  }
+
   function createDefaultState() {
     return {
       soundMuted: false,
@@ -145,6 +156,7 @@
       wordbook: JSON.parse(JSON.stringify(defaultWordbook)),
       dailyStudy: createEmptyDailyStudy(getTodayStr()),
       diaryEntries: [],
+      sgsProgress: createEmptySgsProgress(),
       // 保留旧字段只做兼容透传，防止旧备份或旧端读取出错
       lastActiveDate: getTodayStr(),
       checkinHistory: []
@@ -208,6 +220,20 @@
         state.dailyStudy.diaryDone = true;
       }
     }
+
+    // 迁移/归一化 sgsProgress
+    const validGeneralIds = new Set(sgsGenerals.map(g => g.id));
+    const oldSgs = src.sgsProgress && typeof src.sgsProgress === 'object' ? src.sgsProgress : {};
+    const unlockedIds = Array.from(new Set(
+      (Array.isArray(oldSgs.unlockedIds) ? oldSgs.unlockedIds : []).filter(id => validGeneralIds.size === 0 || validGeneralIds.has(id))
+    ));
+    state.sgsProgress = {
+      unlockedIds,
+      lastUnlockDate: typeof oldSgs.lastUnlockDate === 'string' ? oldSgs.lastUnlockDate : '',
+      todayOfferDate: typeof oldSgs.todayOfferDate === 'string' ? oldSgs.todayOfferDate : '',
+      todayOfferIds: Array.isArray(oldSgs.todayOfferIds) ? oldSgs.todayOfferIds.filter(Boolean) : [],
+      todayUnlockedId: typeof oldSgs.todayUnlockedId === 'string' ? oldSgs.todayUnlockedId : ''
+    };
 
     return state;
   }
@@ -505,6 +531,345 @@
 
     const doneBanner = document.getElementById('today-done-banner');
     if (doneBanner) doneBanner.style.display = totalDone === 3 ? 'block' : 'none';
+
+    renderTodayRewardCard(totalDone === 3);
+    updateGeneralsHeaderBadge();
+  }
+
+  // ==========================================================================
+  // 4.5 三国杀武将册 & 完课彩蛋（3 步全完触发三选一翻牌 / 神将里程碑）
+  // ==========================================================================
+  let activeGeneralsFaction = '全部';
+  let activeGeneralDetailId = null;
+
+  const FACTION_CLASS_MAP = {
+    '魏': 'faction-wei',
+    '蜀': 'faction-shu',
+    '吴': 'faction-wu',
+    '群': 'faction-qun',
+    '神': 'faction-god'
+  };
+
+  function getFactionChipHtml(faction) {
+    const cls = FACTION_CLASS_MAP[faction] || 'faction-qun';
+    return `<span class="faction-chip ${cls}">${escapeHtml(faction)}</span>`;
+  }
+
+  function findGeneralById(id) {
+    return sgsGenerals.find(g => g.id === id) || null;
+  }
+
+  function updateGeneralsHeaderBadge() {
+    const total = sgsGenerals.length || 50;
+    const unlockedCount = (appState.sgsProgress && Array.isArray(appState.sgsProgress.unlockedIds))
+      ? appState.sgsProgress.unlockedIds.length
+      : 0;
+    const progressText = document.getElementById('generals-progress-text');
+    if (progressText) {
+      progressText.textContent = `每晚完成今日共学 3 步解锁 1 位 · 已收集 ${unlockedCount} / ${total} 位`;
+    }
+  }
+
+  function getPendingMilestoneGod() {
+    const unlockedSet = new Set(appState.sgsProgress.unlockedIds || []);
+    const nextNum = unlockedSet.size + 1;
+    return sgsGenerals.find(g => g.isGod && Number(g.milestoneAt) === nextNum && !unlockedSet.has(g.id)) || null;
+  }
+
+  function pickTodayOfferIds() {
+    const today = getTodayStr();
+    const prog = appState.sgsProgress;
+    const unlockedSet = new Set(prog.unlockedIds || []);
+
+    // 若当日已有有效候选且都未解锁，直接沿用（防刷新重刷）
+    if (prog.todayOfferDate === today && Array.isArray(prog.todayOfferIds) && prog.todayOfferIds.length > 0) {
+      const stillValid = prog.todayOfferIds
+        .map(findGeneralById)
+        .filter(g => g && !g.isGod && !unlockedSet.has(g.id));
+      if (stillValid.length >= Math.min(3, sgsGenerals.filter(g => !g.isGod && !unlockedSet.has(g.id)).length) && stillValid.length > 0) {
+        return stillValid.slice(0, 3).map(g => g.id);
+      }
+    }
+
+    const candidates = sgsGenerals.filter(g => !g.isGod && !unlockedSet.has(g.id));
+    if (candidates.length === 0) return [];
+
+    // 随机打乱并尽量凑满 3 个不同势力
+    const shuffled = [...candidates].sort(() => Math.random() - 0.5);
+    const chosen = [];
+    const usedFactions = new Set();
+
+    for (let i = 0; i < shuffled.length && chosen.length < 3; i++) {
+      if (!usedFactions.has(shuffled[i].faction)) {
+        chosen.push(shuffled[i]);
+        usedFactions.add(shuffled[i].faction);
+      }
+    }
+    for (let i = 0; i < shuffled.length && chosen.length < 3; i++) {
+      if (!chosen.some(c => c.id === shuffled[i].id)) {
+        chosen.push(shuffled[i]);
+      }
+    }
+
+    prog.todayOfferDate = today;
+    prog.todayOfferIds = chosen.map(g => g.id);
+    saveState({ fromRemote: false });
+    return prog.todayOfferIds;
+  }
+
+  function renderTodayRewardCard(allThreeDone) {
+    const card = document.getElementById('today-reward-card');
+    if (!card || sgsGenerals.length === 0) return;
+
+    const today = getTodayStr();
+    const prog = appState.sgsProgress;
+    const unlockedToday = prog.lastUnlockDate === today && prog.todayUnlockedId ? findGeneralById(prog.todayUnlockedId) : null;
+
+    if (!allThreeDone && !unlockedToday) {
+      card.style.display = 'none';
+      card.innerHTML = '';
+      return;
+    }
+
+    card.style.display = 'block';
+    const unlockedCount = (prog.unlockedIds || []).length;
+    const totalCount = sgsGenerals.length;
+
+    // 情况 1：今晚已经解锁过 1 位（每天限 1 位，展示今日收获）
+    if (unlockedToday) {
+      const skillSummary = (unlockedToday.skills || []).map(sk => `<strong>${escapeHtml(sk.name)}</strong>`).join(' · ');
+      const firstQuote = (unlockedToday.quotes && unlockedToday.quotes[0]) ? `“${escapeHtml(unlockedToday.quotes[0])}”` : '';
+      card.innerHTML = `
+        <div class="card-head-row">
+          <div class="card-kicker-group">
+            <span class="card-kicker">今晚完课彩蛋 · 已收入武将册</span>
+            <span class="meta-chip success">${unlockedCount} / ${totalCount} 位</span>
+          </div>
+          <button type="button" class="btn-ghost" onclick="window.openGeneralsModal('${escapeHtml(unlockedToday.id)}')">查看完整档案 →</button>
+        </div>
+        <div class="reward-revealed-card">
+          <div class="reward-revealed-head">
+            <div class="reward-revealed-name-wrap">
+              ${getFactionChipHtml(unlockedToday.faction)}
+              <span class="reward-revealed-name">${escapeHtml(unlockedToday.name)}</span>
+              <span class="meta-chip subtle">${escapeHtml(unlockedToday.title)}</span>
+              <span class="meta-chip subtle">${unlockedToday.hp} 体力</span>
+            </div>
+            <span class="meta-chip subtle">${escapeHtml(unlockedToday.pack)}</span>
+          </div>
+          <div class="reward-revealed-skills">技能：${skillSummary}</div>
+          ${firstQuote ? `<div class="reward-revealed-quote">${firstQuote}</div>` : ''}
+        </div>`;
+      return;
+    }
+
+    // 情况 2：全部 50 位已收齐
+    if (unlockedCount >= totalCount) {
+      card.innerHTML = `
+        <div class="card-head-row">
+          <div class="card-kicker-group">
+            <span class="card-kicker">今晚完课彩蛋 · 已全部集齐</span>
+            <span class="meta-chip success">${totalCount} / ${totalCount} 位</span>
+          </div>
+          <button type="button" class="btn-ghost" onclick="window.openGeneralsModal()">翻阅全部武将 →</button>
+        </div>
+        <p class="reward-subtitle">恭喜集齐全部 ${totalCount} 位三国名将，随时打开右上角“武将册”重温经典技能与典故。</p>`;
+      return;
+    }
+
+    // 情况 3：里程碑神将（第 10 / 20 / 30 / 40 / 50 位）
+    const milestoneGod = getPendingMilestoneGod();
+    if (milestoneGod) {
+      card.innerHTML = `
+        <div class="card-head-row">
+          <div class="card-kicker-group">
+            <span class="card-kicker">里程碑惊喜 · 第 ${milestoneGod.milestoneAt} 位神将降临</span>
+            <span class="meta-chip subtle">${unlockedCount} / ${totalCount} 位</span>
+          </div>
+        </div>
+        <div class="reward-milestone-box">
+          <div class="reward-milestone-title">今晚解锁第 ${milestoneGod.milestoneAt} 位专属神将</div>
+          <p class="reward-milestone-desc">线索：${escapeHtml(milestoneGod.faction)} · 「${escapeHtml(milestoneGod.title)}」。点击揭晓并收入武将册！</p>
+          <button type="button" class="btn btn-primary" onclick="window.claimTodayGeneral('${escapeHtml(milestoneGod.id)}')">揭晓专属神将</button>
+        </div>`;
+      return;
+    }
+
+    // 情况 4：常规三选一盲牌（不泄露武将真名）
+    const offerIds = pickTodayOfferIds();
+    const offerHtml = offerIds.map((id, idx) => {
+      const g = findGeneralById(id);
+      if (!g) return '';
+      return `
+        <button type="button" class="reward-blind-card" onclick="window.claimTodayGeneral('${escapeHtml(g.id)}')">
+          ${getFactionChipHtml(g.faction)}
+          <div class="reward-blind-title">「${escapeHtml(g.title)}」</div>
+          <div class="reward-blind-cta">线索卡 ${idx + 1} · 猜猜是谁，翻开 ›</div>
+        </button>`;
+    }).join('');
+
+    card.innerHTML = `
+      <div class="card-head-row">
+        <div class="card-kicker-group">
+          <span class="card-kicker">今晚完课彩蛋 · 三选一翻牌</span>
+          <span class="meta-chip subtle">已收集 ${unlockedCount} / ${totalCount} 位</span>
+        </div>
+        <button type="button" class="btn-ghost" onclick="window.openGeneralsModal()">查看武将册</button>
+      </div>
+      <p class="reward-subtitle">今晚 3 步全部完成！先和孩子根据“势力 + 称号”猜猜是谁，再亲手挑 1 张翻开收入武将册（每晚限翻 1 张）。</p>
+      <div class="reward-offer-list">${offerHtml}</div>`;
+  }
+
+  window.claimTodayGeneral = function (id) {
+    const today = getTodayStr();
+    const prog = appState.sgsProgress;
+    if (prog.lastUnlockDate === today && prog.todayUnlockedId) {
+      showToast('今晚已经解锁过武将啦，明天再来翻牌吧。', 'info', 2200);
+      return;
+    }
+    const g = findGeneralById(id);
+    if (!g) return;
+
+    if (!prog.unlockedIds.includes(id)) {
+      prog.unlockedIds.push(id);
+    }
+    prog.lastUnlockDate = today;
+    prog.todayUnlockedId = id;
+    saveState();
+    playGentleChime();
+    renderTodayRewardCard(true);
+    updateGeneralsHeaderBadge();
+    showToast(`恭喜解锁「${g.name}」（${g.title}）！`, 'success', 2800);
+  };
+
+  window.openGeneralsModal = function (focusId) {
+    const modal = document.getElementById('generals-modal');
+    if (modal) modal.classList.add('active');
+    updateGeneralsHeaderBadge();
+    if (focusId && (appState.sgsProgress.unlockedIds || []).includes(focusId)) {
+      activeGeneralDetailId = focusId;
+    } else {
+      activeGeneralDetailId = null;
+    }
+    renderGeneralsModalContent();
+  };
+
+  window.closeGeneralsModal = function () {
+    const modal = document.getElementById('generals-modal');
+    if (modal) modal.classList.remove('active');
+  };
+
+  window.filterGeneralsFaction = function (faction) {
+    activeGeneralsFaction = faction;
+    activeGeneralDetailId = null;
+    document.querySelectorAll('#generals-faction-filters .pill-item').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-faction') === faction);
+    });
+    renderGeneralsModalContent();
+  };
+
+  window.openGeneralDetail = function (id) {
+    const unlockedSet = new Set(appState.sgsProgress.unlockedIds || []);
+    if (!unlockedSet.has(id)) {
+      showToast('完成今晚共学 3 步，有机会翻牌解锁这位武将。', 'info', 2200);
+      return;
+    }
+    activeGeneralDetailId = id;
+    renderGeneralsModalContent();
+  };
+
+  window.closeGeneralDetail = function () {
+    activeGeneralDetailId = null;
+    renderGeneralsModalContent();
+  };
+
+  function renderGeneralsModalContent() {
+    const listView = document.getElementById('generals-list-view');
+    const detailView = document.getElementById('general-detail-view');
+    const grid = document.getElementById('generals-grid');
+    if (!listView || !detailView || !grid) return;
+
+    const unlockedSet = new Set(appState.sgsProgress.unlockedIds || []);
+
+    if (activeGeneralDetailId && unlockedSet.has(activeGeneralDetailId)) {
+      const g = findGeneralById(activeGeneralDetailId);
+      if (g) {
+        listView.style.display = 'none';
+        detailView.style.display = 'block';
+        const skillsHtml = (g.skills || []).map(sk => `
+          <div class="general-skill-item">
+            <div class="general-skill-name">${escapeHtml(sk.name)}</div>
+            <div class="general-skill-desc">${escapeHtml(sk.desc)}</div>
+          </div>`).join('');
+        const quotesHtml = (g.quotes || []).map(q => `<div>“${escapeHtml(q)}”</div>`).join('');
+
+        detailView.innerHTML = `
+          <button type="button" class="btn btn-secondary" onclick="window.closeGeneralDetail()">← 返回武将册</button>
+          <div class="general-detail-card">
+            <div class="card-kicker-group">
+              ${getFactionChipHtml(g.faction)}
+              <span class="meta-chip subtle">${escapeHtml(g.pack)}</span>
+              <span class="meta-chip subtle">体力 ${g.hp}</span>
+              ${g.isGod ? `<span class="meta-chip">第 ${g.milestoneAt} 位里程碑</span>` : ''}
+            </div>
+            <div class="general-detail-title-row">
+              <h3 class="general-detail-name">${escapeHtml(g.name)}</h3>
+              <span class="general-detail-epithet">${escapeHtml(g.title)}</span>
+            </div>
+            <div class="general-skill-list">${skillsHtml}</div>
+            ${quotesHtml ? `<div class="general-quote-box">${quotesHtml}</div>` : ''}
+            ${g.history ? `<div class="general-history-box"><strong>历史典故：</strong>${escapeHtml(g.history)}</div>` : ''}
+          </div>`;
+        return;
+      }
+      activeGeneralDetailId = null;
+    }
+
+    detailView.style.display = 'none';
+    listView.style.display = 'block';
+
+    let list = sgsGenerals;
+    if (activeGeneralsFaction === '已解锁') {
+      list = sgsGenerals.filter(g => unlockedSet.has(g.id));
+    } else if (activeGeneralsFaction !== '全部') {
+      list = sgsGenerals.filter(g => g.faction === activeGeneralsFaction);
+    }
+
+    if (list.length === 0) {
+      grid.innerHTML = `
+        <div class="empty-state-box">
+          <div class="empty-state-title">还没有解锁这里的武将</div>
+          <div class="empty-state-sub">每晚完成今日共学 3 步，就可以翻牌解锁 1 位三国名将。</div>
+        </div>`;
+      return;
+    }
+
+    grid.innerHTML = list.map(g => {
+      const unlocked = unlockedSet.has(g.id);
+      const safeId = escapeHtml(g.id);
+      const orderTag = g.isGod ? `里程碑 #${g.milestoneAt}` : `#${String(g.order).padStart(2, '0')}`;
+      if (unlocked) {
+        const skillNames = (g.skills || []).map(s => s.name).join(' · ');
+        return `
+          <button type="button" class="general-card" onclick="window.openGeneralDetail('${safeId}')">
+            <div class="general-card-top">
+              ${getFactionChipHtml(g.faction)}
+              <span class="general-order">${orderTag}</span>
+            </div>
+            <div class="general-card-name">${escapeHtml(g.name)}</div>
+            <div class="general-card-sub">${escapeHtml(g.title)} · ${escapeHtml(skillNames)}</div>
+          </button>`;
+      }
+      return `
+        <button type="button" class="general-card locked" onclick="window.openGeneralDetail('${safeId}')">
+          <div class="general-card-top">
+            ${getFactionChipHtml(g.faction)}
+            <span class="general-order">${orderTag} · 待解锁</span>
+          </div>
+          <div class="general-card-name">「${escapeHtml(g.title)}」</div>
+          <div class="general-card-sub">${g.isGod ? `累计解锁第 ${g.milestoneAt} 位时自动降临` : '完成今晚共学 3 步有机会翻牌解锁'}</div>
+        </button>`;
+    }).join('');
   }
 
   window.swapTodayMethod = function () {
@@ -2036,6 +2401,25 @@
 
     const mergedHistory = Array.from(new Set([...local.checkinHistory, ...remote.checkinHistory])).sort();
 
+    // 合并三国杀武将收集进度（unlockedIds 取并集）
+    const mergedUnlockedIds = Array.from(new Set([
+      ...(local.sgsProgress.unlockedIds || []),
+      ...(remote.sgsProgress.unlockedIds || [])
+    ]));
+    const useLocalSgs = (local.sgsProgress.lastUnlockDate || '') > (remote.sgsProgress.lastUnlockDate || '')
+      || ((local.sgsProgress.lastUnlockDate || '') === (remote.sgsProgress.lastUnlockDate || '') && preferLocal);
+    const chosenSgs = useLocalSgs ? local.sgsProgress : remote.sgsProgress;
+    const otherSgs = useLocalSgs ? remote.sgsProgress : local.sgsProgress;
+    const mergedSgsProgress = {
+      unlockedIds: mergedUnlockedIds,
+      lastUnlockDate: chosenSgs.lastUnlockDate || otherSgs.lastUnlockDate || '',
+      todayOfferDate: chosenSgs.todayOfferDate || otherSgs.todayOfferDate || '',
+      todayOfferIds: (chosenSgs.todayOfferIds && chosenSgs.todayOfferIds.length > 0)
+        ? chosenSgs.todayOfferIds
+        : (otherSgs.todayOfferIds || []),
+      todayUnlockedId: chosenSgs.todayUnlockedId || otherSgs.todayUnlockedId || ''
+    };
+
     return normalizeStudyState({
       soundMuted: primary.soundMuted,
       customSentences: mergedCustom,
@@ -2043,6 +2427,7 @@
       wordbook: mergedWordbook,
       dailyStudy: mergedDailyStudy,
       diaryEntries: mergedDiaryEntries,
+      sgsProgress: mergedSgsProgress,
       checkinHistory: mergedHistory
     });
   }
@@ -2065,6 +2450,11 @@
     renderDiaryArchive();
     renderWordbook();
     renderSoundToggleIcon();
+    updateGeneralsHeaderBadge();
+    const modal = document.getElementById('generals-modal');
+    if (modal && modal.classList.contains('active')) {
+      renderGeneralsModalContent();
+    }
   }
 
   function buildGithubHeaders(cfg, isWrite) {

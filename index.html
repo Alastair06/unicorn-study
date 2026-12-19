@@ -14,6 +14,7 @@
   <script src="./data/golden_sentences.js"></script>
   <script src="./data/methods.js"></script>
   <script src="./data/interactive_packs.js"></script>
+  <script src="./data/sgs_generals.js"></script>
 </head>
 <body>
 
@@ -34,6 +35,7 @@
 
       <div class="header-tools">
         <button type="button" class="tool-btn" onclick="window.openWordQuizModal()" title="错字本及随堂自测">字词本</button>
+        <button type="button" class="tool-btn" id="btn-open-generals" onclick="window.openGeneralsModal()" title="查看已解锁三国杀武将册">武将册</button>
         <button type="button" class="tool-btn tool-icon-btn" id="btn-toggle-sound" aria-label="切换提示音" title="提示音开关">
           <svg class="sound-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
@@ -132,6 +134,9 @@
             <button type="button" class="btn-step-check" id="btn-today-diary-done" onclick="window.toggleTodayDiaryDone()">今晚已写</button>
           </div>
         </article>
+
+        <!-- 完课彩蛋：三国杀武将三选一翻牌 / 神将里程碑（仅 3 步全完后浮现） -->
+        <article class="gallery-card today-reward-card" id="today-reward-card" style="display: none;"></article>
 
       </div>
     </section>
@@ -645,6 +650,32 @@
 
         <button type="button" class="btn btn-primary" onclick="window.submitCustomSentence()">存入好句库</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       弹层 4：三国杀武将册（50 将图鉴）
+       ====================================================================== -->
+  <div class="modal-overlay" id="generals-modal" role="dialog" aria-modal="true" aria-labelledby="generals-modal-title">
+    <div class="modal-content-card modal-wide">
+      <button type="button" class="modal-close-btn" onclick="window.closeGeneralsModal()" aria-label="关闭武将册">✕</button>
+      <h2 class="modal-title" id="generals-modal-title">三国杀武将册</h2>
+      <p class="modal-subtitle" id="generals-progress-text">每晚完成今日共学 3 步解锁 1 位 · 已收集 0 / 50 位</p>
+
+      <div id="generals-list-view">
+        <div class="filter-pills-row compact" id="generals-faction-filters" style="margin-bottom: 16px;">
+          <button type="button" class="pill-item active" data-faction="全部" onclick="window.filterGeneralsFaction('全部')">全部</button>
+          <button type="button" class="pill-item" data-faction="已解锁" onclick="window.filterGeneralsFaction('已解锁')">已解锁</button>
+          <button type="button" class="pill-item" data-faction="魏" onclick="window.filterGeneralsFaction('魏')">魏</button>
+          <button type="button" class="pill-item" data-faction="蜀" onclick="window.filterGeneralsFaction('蜀')">蜀</button>
+          <button type="button" class="pill-item" data-faction="吴" onclick="window.filterGeneralsFaction('吴')">吴</button>
+          <button type="button" class="pill-item" data-faction="群" onclick="window.filterGeneralsFaction('群')">群</button>
+          <button type="button" class="pill-item" data-faction="神" onclick="window.filterGeneralsFaction('神')">神</button>
+        </div>
+        <div class="generals-grid" id="generals-grid"></div>
+      </div>
+
+      <div id="general-detail-view" style="display: none;"></div>
     </div>
   </div>
 
